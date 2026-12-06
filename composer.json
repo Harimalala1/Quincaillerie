@@ -1,0 +1,25 @@
+{
+  "name": "stockeasy/stockeasy",
+  "description": "Application de gestion de stock StockEasy construite avec FlightPHP.",
+  "type": "project",
+  "require": {
+    "php": "^8.2",
+    "flightphp/core": "^3.0",
+    "vlucas/phpdotenv": "^5.6"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    },
+    "files": [
+      "app/helpers.php"
+    ]
+  },
+  "scripts": {
+    "migrate": "php database/migrate.php",
+    "serve": "php -S localhost:8000 -t public"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
