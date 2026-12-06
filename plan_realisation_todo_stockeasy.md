@@ -2,10 +2,10 @@
 
 ## 1. Configuration retenue
 
--   [ ] PHP 8.2.
--   [ ] FlightPHP classique organisé selon une architecture MVC.
--   [ ] SQLite comme base de données.
--   [ ] HTML, CSS personnalisé et JavaScript pour l'interface.
+-   [ok] PHP 8.2.
+-   [ok] FlightPHP classique organisé selon une architecture MVC.
+-   [ok] SQLite comme base de données.
+-   [ok] HTML, CSS personnalisé et JavaScript pour l'interface.
 -   [ ] Chart.js pour les graphiques du tableau de bord.
 -   [ ] Application locale sur `localhost`.
 -   [ ] Devise : Ariary (Ar).
@@ -26,17 +26,17 @@
 ### 1.1 Vérifier les outils
 
 -   [ok] Vérifier la version PHP (`php -v`).
--   [ ] Vérifier que l'extension PDO SQLite est activée.
--   [ ] Vérifier Composer.
--   [ ] Vérifier que le serveur PHP local fonctionne.
--   [ ] Créer le dossier du projet `StockEasy`.
+-   [ok] Vérifier que l'extension PDO SQLite est activée.
+-   [] Vérifier Composer.(n'est pas encore utiliser)
+-   [ok] Vérifier que le serveur PHP local fonctionne.
+-   [ok] Créer le dossier du projet `StockEasy`.
 
 ### 1.2 Installer FlightPHP
 
 -   [ ] Initialiser Composer.
 -   [ ] Installer FlightPHP avec Composer.
 -   [ ] Vérifier le chargement de l'autoloader.
--   [ ] Créer le point d'entrée `public/index.php`.
+-   [ok] Créer le point d'entrée `public/index.php`.
 -   [ ] Configurer le serveur local et le routage vers le point
     d'entrée.
 -   [ ] Créer une route de test et vérifier qu'elle répond.
