@@ -17,9 +17,9 @@ if ((int) $pdo->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0) {
 }
 
 $utilisateurs = [
-    ['Administrateur StockEasy', 'admin@stockeasy.mg', 'Admin@2026', 'administrateur', '034 00 000 01'],
-    ['Gestionnaire StockEasy', 'gestion@stockeasy.mg', 'Gestion@2026', 'gestionnaire', '034 00 000 02'],
-    ['Client Démo', 'client@stockeasy.mg', 'Client@2026', 'client', '034 00 000 03'],
+    ['Administrateur StockEasy', 'admin@gmail.com', 'Admin@2026', 'administrateur', '034 00 000 01'],
+    ['Gestionnaire StockEasy', 'gestion@gmail.com', 'Gestion@2026', 'gestionnaire', '034 00 000 02'],
+    ['Client Démo', 'client@gmail.com', 'Client@2026', 'client', '034 00 000 03'],
 ];
 
 $categories = [
@@ -150,9 +150,6 @@ try {
     $pdo->commit();
 
     echo "Seed terminé.\n";
-    echo "Admin : admin@stockeasy.mg / Admin@2026\n";
-    echo "Gestionnaire : gestion@stockeasy.mg / Gestion@2026\n";
-    echo "Client : client@stockeasy.mg / Client@2026\n";
 } catch (Throwable $exception) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

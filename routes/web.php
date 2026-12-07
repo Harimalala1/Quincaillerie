@@ -14,6 +14,19 @@ use App\Middleware\AdminMiddleware;
 use App\Repositories\UtilisateurRepository;
 use App\Services\UtilisateurService;
 
+use App\Controllers\CategorieController;
+use App\Middleware\StaffMiddleware;
+use App\Repositories\CategorieRepository;
+use App\Services\CategorieService;
+
+use App\Controllers\FournisseurController;
+use App\Repositories\FournisseurRepository;
+use App\Services\FournisseurService;
+
+use App\Controllers\ProduitController;
+use App\Services\ProduitService;
+
+
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
 
@@ -40,11 +53,6 @@ Router::register($pdo);
 }, [AdminMiddleware::class]);
 
 
-use App\Controllers\CategorieController;
-use App\Middleware\StaffMiddleware;
-use App\Repositories\CategorieRepository;
-use App\Services\CategorieService;
-
 $categories = new CategorieController(
     new CategorieService(new CategorieRepository($pdo))
 );
@@ -59,15 +67,6 @@ $categories = new CategorieController(
     \Flight::route('POST /@id/supprimer', [$categories, 'destroy']);
 }, [StaffMiddleware::class]);
 
-use App\Controllers\ProduitController;
-use App\Middleware\AuthMiddleware;
-use App\Middleware\StaffMiddleware;
-use App\Repositories\CategorieRepository;
-use App\Repositories\FournisseurRepository;
-use App\Repositories\ProduitRepository;
-use App\Services\CategorieService;
-use App\Services\FournisseurService;
-use App\Services\ProduitService;
 
 $produits = new ProduitController(
     new ProduitService(new ProduitRepository($pdo)),
@@ -87,4 +86,20 @@ $produits = new ProduitController(
     \Flight::route('POST /@id', [$produits, 'update']);
     \Flight::route('POST /@id/statut', [$produits, 'toggle']);
     \Flight::route('POST /@id/supprimer', [$produits, 'destroy']);
+});
+
+
+$fournisseurs = new FournisseurController(
+    new FournisseurService(new FournisseurRepository($pdo))
+);
+
+\Flight::group('/fournisseurs', function () use ($fournisseurs): void {
+    \Flight::route('GET /', [$fournisseurs, 'index']);
+    \Flight::route('GET /nouveau', [$fournisseurs, 'create']);
+    \Flight::route('POST /', [$fournisseurs, 'store']);
+    \Flight::route('GET /@id', [$fournisseurs, 'show']);
+    \Flight::route('GET /@id/modifier', [$fournisseurs, 'edit']);
+    \Flight::route('POST /@id', [$fournisseurs, 'update']);
+    \Flight::route('POST /@id/statut', [$fournisseurs, 'toggle']);
+    \Flight::route('POST /@id/supprimer', [$fournisseurs, 'destroy']);
 }, [StaffMiddleware::class]);
