@@ -36,3 +36,23 @@ Router::register(Database::connection());
     \Flight::route('POST /@id/mot-de-passe', [$utilisateurs, 'changePassword']);
     \Flight::route('POST /@id/statut', [$utilisateurs, 'toggle']);
 }, [AdminMiddleware::class]);
+
+
+use App\Controllers\CategorieController;
+use App\Middleware\StaffMiddleware;
+use App\Repositories\CategorieRepository;
+use App\Services\CategorieService;
+
+$categories = new CategorieController(
+    new CategorieService(new CategorieRepository($pdo))
+);
+
+\Flight::group('/categories', function () use ($categories): void {
+    \Flight::route('GET /', [$categories, 'index']);
+    \Flight::route('GET /nouvelle', [$categories, 'create']);
+    \Flight::route('POST /', [$categories, 'store']);
+    \Flight::route('GET /@id/modifier', [$categories, 'edit']);
+    \Flight::route('POST /@id', [$categories, 'update']);
+    \Flight::route('POST /@id/statut', [$categories, 'toggle']);
+    \Flight::route('POST /@id/supprimer', [$categories, 'destroy']);
+}, [StaffMiddleware::class]);
