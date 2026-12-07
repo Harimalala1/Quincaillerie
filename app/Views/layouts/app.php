@@ -10,6 +10,12 @@ $estActif = static function (string $route) use ($chemin): string {
         return $chemin === '/' ? 'active' : '';
     }
 
+    // The history link is a standalone page. Do not keep it active on
+    // movement forms such as /mouvements/entree or /mouvements/sortie.
+    if ($route === '/mouvements') {
+        return $chemin === $route ? 'active' : '';
+    }
+
     return str_starts_with($chemin, $route) ? 'active' : '';
 };
 ?>
