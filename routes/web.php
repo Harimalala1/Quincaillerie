@@ -15,4 +15,24 @@ $auth = new AuthController(new AuthService());
 \Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /logout', [$auth, 'logout'])->addMiddleware(AuthMiddleware::class);
 
+use App\Controllers\UtilisateurController;
+use App\Middleware\AdminMiddleware;
+use App\Repositories\UtilisateurRepository;
+use App\Services\UtilisateurService;
+
+$utilisateurs = new UtilisateurController(
+    new UtilisateurService(new UtilisateurRepository($pdo))
+);
+
 Router::register(Database::connection());
+
+\Flight::group('/utilisateurs', function () use ($utilisateurs): void {
+    \Flight::route('GET /', [$utilisateurs, 'index']);
+    \Flight::route('GET /nouveau', [$utilisateurs, 'create']);
+    \Flight::route('POST /', [$utilisateurs, 'store']);
+    \Flight::route('GET /@id', [$utilisateurs, 'show']);
+    \Flight::route('GET /@id/modifier', [$utilisateurs, 'edit']);
+    \Flight::route('POST /@id', [$utilisateurs, 'update']);
+    \Flight::route('POST /@id/mot-de-passe', [$utilisateurs, 'changePassword']);
+    \Flight::route('POST /@id/statut', [$utilisateurs, 'toggle']);
+}, [AdminMiddleware::class]);
