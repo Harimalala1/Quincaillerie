@@ -12,18 +12,35 @@ final class DashboardRepository
     {
     }
 
+   
     public function summary(): array
     {
         $statement = $this->database->query(
             "SELECT
                 COUNT(p.id) AS product_count,
-                COALESCE(SUM(CASE WHEN COALESCE(stock.quantity, 0) = 0 THEN 1 ELSE 0 END), 0) AS out_of_stock_count,
-                COALESCE(SUM(CASE WHEN COALESCE(stock.quantity, 0) > 0
-                    AND COALESCE(stock.quantity, 0) <= p.minimum_stock THEN 1 ELSE 0 END), 0) AS low_stock_count
+                COALESCE(SUM(
+                    CASE WHEN COALESCE(stock.quantity, 0) = 0
+                    THEN 1 ELSE 0 END
+                ), 0) AS out_of_stock_count,
+                COALESCE(SUM(
+                    CASE
+                        WHEN COALESCE(stock.quantity, 0) > 0
+                        AND COALESCE(stock.quantity, 0) <= p.minimum_stock
+                        THEN 1 ELSE 0
+                    END
+                ), 0) AS low_stock_count
             FROM products p
             LEFT JOIN (
                 SELECT product_id,
-                    SUM(CASE WHEN movement_type = 'entry' THEN quantity ELSE -quantity END) AS quantity
+                    SUM(
+                        CASE
+                            WHEN movement_type IN ('entry', 'initialization')
+                            THEN quantity
+                            WHEN movement_type = 'exit'
+                            THEN -quantity
+                            ELSE 0
+                        END
+                    ) AS quantity
                 FROM stock_movements
                 GROUP BY product_id
             ) stock ON stock.product_id = p.id

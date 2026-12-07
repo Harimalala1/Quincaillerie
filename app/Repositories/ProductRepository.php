@@ -12,15 +12,20 @@ final class ProductRepository
     {
     }
 
+
     public function allActive(): array
     {
         $statement = $this->database->query(
             "SELECT p.id, p.name, p.sku, p.minimum_stock,
-                COALESCE(SUM(CASE
-                    WHEN m.movement_type = 'entry' THEN m.quantity
-                    WHEN m.movement_type = 'exit' THEN -m.quantity
-                    ELSE 0
-                END), 0) AS stock
+                COALESCE(SUM(
+                    CASE
+                        WHEN m.movement_type IN ('entry', 'initialization')
+                        THEN m.quantity
+                        WHEN m.movement_type = 'exit'
+                        THEN -m.quantity
+                        ELSE 0
+                    END
+                ), 0) AS stock
             FROM products p
             LEFT JOIN stock_movements m ON m.product_id = p.id
             WHERE p.deleted_at IS NULL AND p.is_active = 1

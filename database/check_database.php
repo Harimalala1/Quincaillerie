@@ -29,3 +29,18 @@ echo "\n=== VERIFICATION DES CLES ETRANGERES ===\n";
 echo "Foreign keys : "
     . $database->query('PRAGMA foreign_keys')->fetchColumn()
     . PHP_EOL;
+
+
+    echo "\n=== MIGRATIONS APPLIQUEES ===\n";
+
+$migrations = $database->query("
+    SELECT migration, applied_at
+    FROM schema_migrations
+");
+
+foreach ($migrations->fetchAll() as $migration) {
+    echo $migration['migration']
+        . ' - '
+        . $migration['applied_at']
+        . PHP_EOL;
+}
