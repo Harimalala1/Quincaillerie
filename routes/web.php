@@ -9,22 +9,24 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Services\AuthService;
 
-$auth = new AuthController(new AuthService());
-
-\Flight::route('GET /login', [$auth, 'showLogin'])->addMiddleware(GuestMiddleware::class);
-\Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
-\Flight::route('POST /logout', [$auth, 'logout'])->addMiddleware(AuthMiddleware::class);
-
 use App\Controllers\UtilisateurController;
 use App\Middleware\AdminMiddleware;
 use App\Repositories\UtilisateurRepository;
 use App\Services\UtilisateurService;
 
+$auth = new AuthController(new AuthService());
+$pdo = Database::connection();
+
+\Flight::route('GET /login', [$auth, 'showLogin'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('POST /logout', [$auth, 'logout'])->addMiddleware(AuthMiddleware::class);
+
+
 $utilisateurs = new UtilisateurController(
     new UtilisateurService(new UtilisateurRepository($pdo))
 );
 
-Router::register(Database::connection());
+Router::register($pdo);
 
 \Flight::group('/utilisateurs', function () use ($utilisateurs): void {
     \Flight::route('GET /', [$utilisateurs, 'index']);
