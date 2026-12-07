@@ -103,3 +103,35 @@ $fournisseurs = new FournisseurController(
     \Flight::route('POST /@id/statut', [$fournisseurs, 'toggle']);
     \Flight::route('POST /@id/supprimer', [$fournisseurs, 'destroy']);
 }, [StaffMiddleware::class]);
+
+
+use App\Controllers\CommandeController;
+use App\Middleware\ClientMiddleware;
+use App\Repositories\CommandeRepository;
+use App\Repositories\MouvementStockRepository;
+use App\Repositories\ProduitRepository;
+use App\Services\CommandeService;
+use App\Services\ProduitService;
+
+$commandes = new CommandeController(
+    new CommandeService(
+        new CommandeRepository($pdo),
+        new ProduitRepository($pdo),
+        new MouvementStockRepository($pdo)
+    ),
+    new ProduitService(new ProduitRepository($pdo))
+);
+
+\Flight::group('/commandes', function () use ($commandes): void {
+    \Flight::route('GET /', [$commandes, 'index']);
+
+    \Flight::route('GET /panier', [$commandes, 'panier']);
+    \Flight::route('POST /panier/ajouter', [$commandes, 'ajouter']);
+    \Flight::route('POST /panier/modifier', [$commandes, 'modifier']);
+    \Flight::route('POST /panier/retirer', [$commandes, 'retirer']);
+    \Flight::route('POST /panier/vider', [$commandes, 'vider']);
+    \Flight::route('POST /panier/valider', [$commandes, 'valider']);
+
+    \Flight::route('GET /@id', [$commandes, 'show']);
+    \Flight::route('POST /@id/annuler', [$commandes, 'annuler']);
+}, [ClientMiddleware::class]);
