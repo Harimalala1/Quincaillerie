@@ -34,6 +34,7 @@ use App\Services\MouvementStockService;
 use App\Controllers\CommandeController;
 use App\Middleware\ClientMiddleware;
 use App\Repositories\CommandeRepository;
+use App\Services\CommandeService;
 
 
 $auth = new AuthController(new AuthService());
