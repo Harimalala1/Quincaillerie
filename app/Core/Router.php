@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Core;
 
 use PDO;
+use App\Controllers\DashboardController;
+use App\Middleware\AuthMiddleware;
+use App\Repositories\DashboardRepository;
+use App\Services\DashboardService;
 
 final class Router
 {
     public static function register(PDO $database): void
     {
-        // The dashboard modules are optional until their classes are present.
-        // Always send the public entry point to authentication.
-        \Flight::route('GET /', function (): void {
-            \Flight::redirect('/login');
-        });
+        $dashboard = new DashboardController(new DashboardService(new DashboardRepository($database)));
+        \Flight::route('GET /', [$dashboard, 'index'])->addMiddleware(AuthMiddleware::class);
     }
 }
