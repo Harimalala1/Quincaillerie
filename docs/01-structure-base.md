@@ -1,695 +1,426 @@
-# Structure de la base de données
+#  Documentation de la Base de Données — SoaBat
+
+> **Fichier SQLite :** `stockmanager.sqlite`  
+> **Stack technique :** PHP, FlightPHP, SQLite
+
+---
+
+##  Sommaire
+1. [Présentation générale](#1-présentation-générale)
+2. [Gestion des rôles et sécurité](#2-gestion-des-rôles-et-sécurité)
+3. [Dictionnaire des tables](#3-dictionnaire-des-tables)
+4. [Relations et schéma d'architecture](#4-relations-et-schéma-darchitecture)
+5. [Vues SQL](#5-vues-sql)
+6. [Index d'optimisation](#6-index-doptimisation)
+7. [Déclencheurs (Triggers SQLite)](#7-déclencheurs-triggers-sqlite)
+8. [Règles de gestion essentielles](#8-règles-de-gestion-essentielles)
+9. [Configuration SQLite recommandée](#9-configuration-sqlite-recommandée)
+10. [Checklist avant mise en production](#10-checklist-avant-mise-en-production)
+
+---
 
 ## 1. Présentation générale
 
-La base de données `stockmanager.sqlite` est destinée à une application
-de gestion de stock développée avec PHP, FlightPHP et SQLite.
+La base de données `SoaBat.sqlite` est conçue pour piloter une application complète de gestion de stock et de prise de commandes. Elle couvre les périmètres fonctionnels suivants :
 
-Elle permet de gérer :
+* **Utilisateurs & Sécurité :** Gestion des comptes, des rôles et des préférences personnelles.
+* **Catalogue :** Organisation des produits par catégories et rattachement aux fournisseurs.
+* **Logistique :** Suivi rigoureux des entrées et sorties de stock.
+* **Ventes :** Traitement du cycle de vie des commandes clients.
+* **Traçabilité :** Journalisation (audit) des actions critiques.
 
--   les comptes et les rôles des utilisateurs ;
--   les catégories et les produits ;
--   les entrées et les sorties de stock ;
--   les commandes passées par les clients ;
--   les paramètres personnels des utilisateurs ;
--   l'historique des actions importantes.
+>  **Principe fondamental (Event Sourcing léger) :**  
+> Le stock disponible n'est **jamais** stocké en dur dans la table `produits`. Il est **calculé dynamiquement** à partir de l'historique des mouvements (`mouvements_stock`) via des vues SQL, garantissant ainsi l'absence totale d'incohérence entre le stock théorique et le stock réel.
 
-Le stock disponible est **calculé à partir des mouvements de stock**. Il
-n'est donc pas enregistré directement dans la table `produits`, afin
-d'éviter les incohérences entre une quantité stockée et son historique.
+---
 
-## 2. Rôles des utilisateurs
+## 2. Gestion des rôles et sécurité
 
-La table `utilisateurs` prend en charge trois rôles :
+La table `utilisateurs` s'appuie sur trois profils d'accès distincts :
 
-  -----------------------------------------------------------------------
-  Rôle                                Responsabilités principales
-  ----------------------------------- -----------------------------------
-  `administrateur`                    Gérer les utilisateurs, les
-                                      produits, les catégories, le stock
-                                      et consulter les rapports.
+| Rôle | Périmètre et responsabilités principales |
+| :--- | :--- |
+| `administrateur` | Accès complet : gestion des utilisateurs, du catalogue (produits/catégories/fournisseurs), du stock et consultation des rapports. |
+| `gestionnaire` | Accès opérationnel : gestion du catalogue, enregistrement des mouvements de stock et traitement des commandes clients. |
+| `client` | Accès restreint : consultation du catalogue actif, création et suivi de ses propres commandes. |
 
-  `gestionnaire`                      Gérer les produits et les
-                                      catégories, enregistrer les
-                                      mouvements et traiter les commandes
-                                      selon les permissions définies.
+>  **Exigence de sécurité :** Les contrôles d'autorisation doivent impérativement être vérifiés côté serveur (dans les contrôleurs ou middlewares FlightPHP). Masquer un élément d'interface dans le HTML ne constitue pas une sécurité.
 
-  `client`                            Consulter le catalogue, passer des
-                                      commandes et suivre ses propres
-                                      commandes.
-  -----------------------------------------------------------------------
+---
 
-Les autorisations doivent être vérifiées côté serveur dans les
-contrôleurs ou les middleware FlightPHP. Masquer un lien dans le menu ne
-constitue pas une protection suffisante.
+## 3. Dictionnaire des tables
 
-## 3. Tables
+La base de données s'articule autour de **9 tables** principales :
 
-La structure comprend huit tables.
+1. [`utilisateurs`](#31-utilisateurs)
+2. [`categories`](#32-categories)
+3. [`fournisseurs`](#33-fournisseurs)
+4. [`produits`](#34-produits)
+5. [`commandes`](#35-commandes)
+6. [`lignes_commande`](#36-lignes_commande)
+7. [`mouvements_stock`](#37-mouvements_stock)
+8. [`parametres_utilisateur`](#38-parametres_utilisateur)
+9. [`journaux_audit`](#39-journaux_audit)
+
+---
 
 ### 3.1 `utilisateurs`
+*Stocke les comptes de l'ensemble des acteurs de l'application.*
 
-Contient les comptes de toutes les personnes qui utilisent
-l'application.
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant unique de l'utilisateur |
+| `nom` | `TEXT` | `NOT NULL` | Nom complet |
+| `telephone` | `TEXT` | `NULL` | Numéro de téléphone |
+| `adresse` | `TEXT` | `NULL` | Adresse postale par défaut |
+| `email` | `TEXT` | `NOT NULL`, `UNIQUE`, `COLLATE NOCASE` | Adresse email (identifiant de connexion) |
+| `mot_de_passe` | `TEXT` | `NOT NULL` | Hash sécurisé généré via `password_hash()` |
+| `role` | `TEXT` | `NOT NULL`, `DEFAULT 'gestionnaire'`, `CHECK` | Valeurs : `administrateur`, `gestionnaire`, `client` |
+| `actif` | `INTEGER` | `NOT NULL`, `DEFAULT 1`, `CHECK (0, 1)` | Statut du compte (`1` = actif, `0` = désactivé) |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de création du compte |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière mise à jour |
 
-  -------------------------------------------------------------------------------
-  Champ                 Type SQLite       Contraintes         Description
-  --------------------- ----------------- ------------------- -------------------
-  `id`                  INTEGER           PRIMARY KEY         Identifiant de
-                                          AUTOINCREMENT       l'utilisateur
+**Règles métier :**
+* **Unicité insensible à la casse :** L'adresse email doit être unique quelle que soit la casse (`COLLATE NOCASE`).
+* **Sécurité :** Aucun mot de passe en clair ne doit transiter ou être stocké. Un compte avec `actif = 0` se voit refuser la connexion.
+* **Inscription publique :** Attribue systématiquement le rôle `client`. La création d'un `administrateur` doit passer par une procédure interne protégée.
 
-  `nom`                 TEXT              NOT NULL            Nom complet
-
-  `email`               TEXT              NOT NULL, UNIQUE,   Adresse
-                                          COLLATE NOCASE      électronique
-
-  `mot_de_passe`        TEXT              NOT NULL            Empreinte du mot de
-                                                              passe créée avec
-                                                              `password_hash()`
-
-  `role`                TEXT              NOT NULL, DEFAULT   `administrateur`,
-                                          `gestionnaire`,     `gestionnaire` ou
-                                          CHECK               `client`
-
-  `actif`               INTEGER           NOT NULL, DEFAULT   Indique si le
-                                          1, CHECK 0 ou 1     compte est actif
-
-  `date_creation`       TEXT              NOT NULL, DEFAULT   Date de création
-                                          CURRENT_TIMESTAMP   
-
-  `date_modification`   TEXT              NOT NULL, DEFAULT   Dernière
-                                          CURRENT_TIMESTAMP   modification
-  -------------------------------------------------------------------------------
-
-**Règles :** - L'adresse électronique doit être unique sans distinction
-entre majuscules et minuscules. - Le mot de passe ne doit jamais être
-enregistré en clair. - Un compte inactif ne doit pas pouvoir se
-connecter. - La création publique d'un compte doit attribuer le rôle
-`client` par défaut. La création d'un administrateur doit être réservée
-à une procédure protégée.
+---
 
 ### 3.2 `categories`
-
-Regroupe les produits par catégorie.
-
-  -----------------------------------------------------------------------------
-  Champ                 Type SQLite       Contraintes         Description
-  --------------------- ----------------- ------------------- -----------------
-  `id`                  INTEGER           PRIMARY KEY         Identifiant de la
-                                          AUTOINCREMENT       catégorie
-
-  `nom`                 TEXT              NOT NULL, UNIQUE,   Nom de la
-                                          COLLATE NOCASE      catégorie
-
-  `description`         TEXT              NULL autorisé       Description
-
-  `actif`               INTEGER           NOT NULL, DEFAULT   État de la
-                                          1, CHECK 0 ou 1     catégorie
-
-  `date_suppression`    TEXT              NULL autorisé       Date de
-                                                              suppression
-                                                              logique
-
-  `date_creation`       TEXT              NOT NULL, DEFAULT   Date de création
-                                          CURRENT_TIMESTAMP   
-
-  `date_modification`   TEXT              NOT NULL, DEFAULT   Dernière
-                                          CURRENT_TIMESTAMP   modification
-  -----------------------------------------------------------------------------
-
-**Règles :** - Une catégorie contenant des produits ne doit pas être
-supprimée physiquement. - Une catégorie désactivée ou supprimée
-logiquement ne doit plus être proposée pour la création de nouveaux
-produits. - Les produits historiques doivent conserver leur catégorie de
-référence.
-
-### 3.3 `produits`
-
-Contient les informations du catalogue.
-
-  -----------------------------------------------------------------------------
-  Champ                 Type SQLite       Contraintes         Description
-  --------------------- ----------------- ------------------- -----------------
-  `id`                  INTEGER           PRIMARY KEY         Identifiant du
-                                          AUTOINCREMENT       produit
-
-  `categorie_id`        INTEGER           NOT NULL, FOREIGN   Catégorie du
-                                          KEY                 produit
-
-  `nom`                 TEXT              NOT NULL            Nom du produit
-
-  `reference`           TEXT              NOT NULL, UNIQUE,   Référence unique
-                                          COLLATE NOCASE      ou SKU
-
-  `description`         TEXT              NULL autorisé       Description du
-                                                              produit
-
-  `prix_achat`          INTEGER           NOT NULL, DEFAULT   Prix d'achat en
-                                          0, CHECK \>= 0      unité monétaire
-                                                              entière
-
-  `prix_vente`          INTEGER           NOT NULL, DEFAULT   Prix de vente en
-                                          0, CHECK \>= 0      unité monétaire
-                                                              entière
-
-  `unite`               TEXT              NOT NULL, DEFAULT   Unité de mesure
-                                          `piece`             
-
-  `seuil_alerte`        REAL              NOT NULL, DEFAULT   Seuil déclenchant
-                                          0, CHECK \>= 0      une alerte
-
-  `actif`               INTEGER           NOT NULL, DEFAULT   État du produit
-                                          1, CHECK 0 ou 1     
-
-  `date_suppression`    TEXT              NULL autorisé       Date de
-                                                              suppression
-                                                              logique
-
-  `date_creation`       TEXT              NOT NULL, DEFAULT   Date de création
-                                          CURRENT_TIMESTAMP   
-
-  `date_modification`   TEXT              NOT NULL, DEFAULT   Dernière
-                                          CURRENT_TIMESTAMP   modification
-  -----------------------------------------------------------------------------
-
-**Clé étrangère :** - `categorie_id` référence `categories(id)` avec
-`ON DELETE RESTRICT`.
-
-**Règles :** - La référence d'un produit doit être unique. - Un produit
-ayant des mouvements ou des lignes de commande doit être désactivé
-plutôt que supprimé physiquement. - Le stock n'est pas enregistré dans
-cette table : il est calculé par la vue `vue_stock`. - Les prix sont
-enregistrés en nombres entiers dans l'unité monétaire choisie. Si
-l'application doit gérer des fractions monétaires, le modèle devra être
-adapté.
-
-### 3.4 `commandes`
-
-Contient les commandes créées par les clients.
-
-  -----------------------------------------------------------------------------
-  Champ                 Type SQLite       Contraintes         Description
-  --------------------- ----------------- ------------------- -----------------
-  `id`                  INTEGER           PRIMARY KEY         Identifiant de la
-                                          AUTOINCREMENT       commande
-
-  `client_id`           INTEGER           NOT NULL, FOREIGN   Utilisateur ayant
-                                          KEY                 passé la commande
-
-  `reference`           TEXT              NOT NULL, UNIQUE    Référence lisible
-                                                              de la commande
-
-  `statut`              TEXT              NOT NULL, DEFAULT   État de la
-                                          `brouillon`, CHECK  commande
-
-  `commentaire`         TEXT              NULL autorisé       Commentaire du
-                                                              client ou du
-                                                              personnel
-
-  `traitee_par`         INTEGER           NULL, FOREIGN KEY   Utilisateur ayant
-                                                              traité la
-                                                              commande
-
-  `date_traitement`     TEXT              NULL autorisé       Date du
-                                                              traitement
-
-  `date_creation`       TEXT              NOT NULL, DEFAULT   Date de création
-                                          CURRENT_TIMESTAMP   
-
-  `date_modification`   TEXT              NOT NULL, DEFAULT   Dernière
-                                          CURRENT_TIMESTAMP   modification
-  -----------------------------------------------------------------------------
-
-**Statuts prévus :**
-
-  Statut         Signification
-  -------------- ----------------------------------------------
-  `brouillon`    Commande en cours de préparation
-  `en_attente`   Commande envoyée et en attente de traitement
-  `confirmee`    Commande acceptée
-  `annulee`      Commande annulée
-  `livree`       Commande livrée
-
-**Clés étrangères :** - `client_id` référence `utilisateurs(id)` avec
-`ON DELETE RESTRICT`. - `traitee_par` référence `utilisateurs(id)` avec
-`ON DELETE RESTRICT`.
-
-**Règles :** - Le propriétaire d'une commande doit avoir le rôle
-`client`. - Un client ne peut consulter que ses propres commandes. - La
-confirmation et l'annulation doivent suivre un processus contrôlé côté
-serveur. - Le passage à `confirmee` doit déclencher, dans une
-transaction, la vérification du stock et l'enregistrement des sorties
-correspondantes.
-
-### 3.5 `lignes_commande`
-
-Contient les produits et les quantités de chaque commande.
-
-  -----------------------------------------------------------------------
-  Champ             Type SQLite       Contraintes       Description
-  ----------------- ----------------- ----------------- -----------------
-  `id`              INTEGER           PRIMARY KEY       Identifiant de la
-                                      AUTOINCREMENT     ligne
-
-  `commande_id`     INTEGER           NOT NULL, FOREIGN Commande
-                                      KEY               concernée
-
-  `produit_id`      INTEGER           NOT NULL, FOREIGN Produit commandé
-                                      KEY               
-
-  `quantite`        REAL              NOT NULL, CHECK   Quantité
-                                      \> 0              commandée
-
-  `prix_unitaire`   INTEGER           NOT NULL, CHECK   Prix unitaire au
-                                      \>= 0             moment de la
-                                                        commande
-
-  `montant_ligne`   INTEGER           NOT NULL, CHECK   Montant total de
-                                      \>= 0             la ligne
-
-  `nom_produit`     TEXT              NOT NULL          Nom du produit
-                                                        conservé comme
-                                                        historique
-  -----------------------------------------------------------------------
-
-**Clés étrangères :** - `commande_id` référence `commandes(id)` avec
-`ON DELETE RESTRICT`. - `produit_id` référence `produits(id)` avec
-`ON DELETE RESTRICT`.
-
-**Contrainte d'unicité :** - `UNIQUE (commande_id, produit_id)` : un
-produit ne peut apparaître qu'une fois dans une commande. Sa quantité
-doit être mise à jour sur la ligne existante.
-
-**Règle de calcul :**
-
-`montant_ligne = arrondi(quantite × prix_unitaire)`
-
-Le prix et le nom du produit sont conservés dans la ligne afin de
-préserver l'historique même si le catalogue évolue.
-
-### 3.6 `mouvements_stock`
-
-Enregistre toutes les entrées et sorties de stock. Cette table constitue
-l'historique de référence du stock.
-
-  --------------------------------------------------------------------------------
-  Champ                  Type SQLite       Contraintes         Description
-  ---------------------- ----------------- ------------------- -------------------
-  `id`                   INTEGER           PRIMARY KEY         Identifiant du
-                                           AUTOINCREMENT       mouvement
-
-  `produit_id`           INTEGER           NOT NULL, FOREIGN   Produit concerné
-                                           KEY                 
-
-  `utilisateur_id`       INTEGER           NOT NULL, FOREIGN   Utilisateur
-                                           KEY                 responsable
-
-  `commande_id`          INTEGER           NULL, FOREIGN KEY   Commande à
-                                                               l'origine de la
-                                                               sortie, si
-                                                               applicable
-
-  `type_mouvement`       TEXT              NOT NULL, CHECK     `initialisation`,
-                                                               `entree` ou
-                                                               `sortie`
-
-  `quantite`             REAL              NOT NULL, CHECK \>  Quantité déplacée
-                                           0                   
-
-  `cout_unitaire`        INTEGER           NULL autorisé,      Coût unitaire du
-                                           CHECK \>= 0         mouvement
-
-  `motif`                TEXT              NOT NULL            Motif du mouvement
-
-  `reference_document`   TEXT              NULL autorisé       Référence d'un
-                                                               document
-                                                               justificatif
-
-  `date_mouvement`       TEXT              NOT NULL, DEFAULT   Date effective du
-                                           CURRENT_TIMESTAMP   mouvement
-
-  `date_creation`        TEXT              NOT NULL, DEFAULT   Date
-                                           CURRENT_TIMESTAMP   d'enregistrement
-  --------------------------------------------------------------------------------
-
-**Clés étrangères :** - `produit_id` référence `produits(id)` avec
-`ON DELETE RESTRICT`. - `utilisateur_id` référence `utilisateurs(id)`
-avec `ON DELETE RESTRICT`. - `commande_id` référence `commandes(id)`
-avec `ON DELETE RESTRICT`.
-
-**Types de mouvements :**
-
-  Type                           Effet sur le stock
-  ------------------ ------------------------------
-  `initialisation`     Ajoute une quantité initiale
-  `entree`                      Ajoute une quantité
-  `sortie`                      Retire une quantité
-
-**Règles :** - La quantité doit toujours être strictement positive. -
-Une sortie ne doit jamais rendre le stock négatif. - Une initialisation
-ne doit être enregistrée qu'une seule fois par produit. - Les mouvements
-validés ne doivent pas être modifiés ou supprimés. Une correction doit
-être enregistrée par un nouveau mouvement compensatoire. - Une sortie
-liée à une commande doit être cohérente avec les lignes de cette
-commande.
-
-### 3.7 `parametres_utilisateur`
-
-Stocke les préférences propres à chaque utilisateur.
-
-  -----------------------------------------------------------------------------
-  Champ                 Type SQLite       Contraintes         Description
-  --------------------- ----------------- ------------------- -----------------
-  `id`                  INTEGER           PRIMARY KEY         Identifiant
-                                          AUTOINCREMENT       
-
-  `utilisateur_id`      INTEGER           NOT NULL, FOREIGN   Utilisateur
-                                          KEY                 propriétaire
-
-  `cle`                 TEXT              NOT NULL            Nom du paramètre
-
-  `valeur`              TEXT              NULL autorisé       Valeur du
-                                                              paramètre
-
-  `date_modification`   TEXT              NOT NULL, DEFAULT   Dernière
-                                          CURRENT_TIMESTAMP   modification
-  -----------------------------------------------------------------------------
-
-**Clé étrangère :** - `utilisateur_id` référence `utilisateurs(id)` avec
-`ON DELETE CASCADE`.
-
-**Contrainte d'unicité :** - `UNIQUE (utilisateur_id, cle)` : un
-utilisateur ne peut avoir qu'une valeur par paramètre.
-
-Exemples de paramètres : thème de l'interface, langue, préférence de
-notification.
-
-### 3.8 `journaux_audit`
-
-Enregistre les actions importantes réalisées dans l'application.
-
-  --------------------------------------------------------------------------
-  Champ              Type SQLite       Contraintes         Description
-  ------------------ ----------------- ------------------- -----------------
-  `id`               INTEGER           PRIMARY KEY         Identifiant
-                                       AUTOINCREMENT       
-
-  `utilisateur_id`   INTEGER           NULL, FOREIGN KEY   Auteur de
-                                                           l'action
-
-  `action`           TEXT              NOT NULL            Action réalisée
-
-  `type_entite`      TEXT              NOT NULL            Type d'objet
-                                                           concerné
-
-  `entite_id`        INTEGER           NULL                Identifiant de
-                                                           l'objet concerné
-
-  `details`          TEXT              NULL autorisé       Informations
-                                                           complémentaires
-
-  `date_creation`    TEXT              NOT NULL, DEFAULT   Date de l'action
-                                       CURRENT_TIMESTAMP   
-  --------------------------------------------------------------------------
-
-**Clé étrangère :** - `utilisateur_id` référence `utilisateurs(id)` avec
-`ON DELETE SET NULL`.
-
-Exemples d'actions : connexion, création d'un produit, modification
-d'une catégorie, confirmation d'une commande, mouvement de stock.
-
-## 4. Relations entre les tables
-
-  --------------------------------------------------------------------------------
-  Table principale  Relation          Table liée                 Explication
-  ----------------- ----------------- -------------------------- -----------------
-  `categories`      1 --- N           `produits`                 Une catégorie
-                                                                 contient
-                                                                 plusieurs
-                                                                 produits.
-
-  `produits`        1 --- N           `mouvements_stock`         Un produit
-                                                                 possède plusieurs
-                                                                 mouvements.
-
-  `utilisateurs`    1 --- N           `mouvements_stock`         Un utilisateur
-                                                                 enregistre
-                                                                 plusieurs
-                                                                 mouvements.
-
-  `utilisateurs`    1 --- N           `commandes`                Un client peut
-                                                                 passer plusieurs
-                                                                 commandes.
-
-  `commandes`       1 --- N           `lignes_commande`          Une commande
-                                                                 contient
-                                                                 plusieurs lignes.
-
-  `produits`        1 --- N           `lignes_commande`          Un produit peut
-                                                                 figurer dans
-                                                                 plusieurs
-                                                                 commandes.
-
-  `commandes`       1 --- N           `mouvements_stock`         Une commande peut
-                                                                 générer plusieurs
-                                                                 sorties.
-
-  `utilisateurs`    1 --- N           `parametres_utilisateur`   Un utilisateur
-                                                                 possède plusieurs
-                                                                 paramètres.
-
-  `utilisateurs`    1 --- N           `journaux_audit`           Un utilisateur
-                                                                 peut avoir
-                                                                 plusieurs actions
-                                                                 journalisées.
-  --------------------------------------------------------------------------------
-
-### Schéma relationnel simplifié
-
-``` text
-UTILISATEURS
-  |--< COMMANDES
-  |      |--< LIGNES_COMMANDE >-- PRODUITS
-  |      |                         |
-  |      |                         |--< MOUVEMENTS_STOCK
-  |      |
-  |      |--< MOUVEMENTS_STOCK
-  |
-  |--< MOUVEMENTS_STOCK
-  |--< PARAMETRES_UTILISATEUR
-  |--< JOURNAUX_AUDIT
-
-CATEGORIES
-  |--< PRODUITS
+*Permet de classifier les produits du catalogue.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant unique de la catégorie |
+| `nom` | `TEXT` | `NOT NULL`, `UNIQUE`, `COLLATE NOCASE` | Libellé de la catégorie |
+| `description` | `TEXT` | `NULL` | Description détaillée |
+| `actif` | `INTEGER` | `NOT NULL`, `DEFAULT 1`, `CHECK (0, 1)` | Visibilité de la catégorie (`1` = active) |
+| `date_suppression` | `TEXT` | `NULL` | Horodatage de suppression logique (Soft Delete) |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de création |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière mise à jour |
+
+**Règles métier :**
+* Une catégorie liée à des produits existants ne peut pas être supprimée physiquement (utilisation de la désactivation ou suppression logique).
+* Une catégorie inactive/supprimée est masquée lors de la création de nouveaux produits, mais reste visible sur les produits historiques.
+
+---
+
+### 3.3 `fournisseurs`
+*Référentiel des partenaires auprès desquels le magasin s'approvisionne.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant unique du fournisseur |
+| `nom` | `TEXT` | `NOT NULL` | Raison sociale ou nom du fournisseur |
+| `telephone` | `TEXT` | `NULL` | Contact téléphonique |
+| `email` | `TEXT` | `NULL` | Email de contact |
+| `adresse` | `TEXT` | `NULL` | Adresse physique |
+| `description` | `TEXT` | `NULL` | Notes ou conditions commerciales |
+| `actif` | `INTEGER` | `NOT NULL`, `DEFAULT 1`, `CHECK (0, 1)` | Statut du fournisseur (`1` = actif) |
+| `date_suppression` | `TEXT` | `NULL` | Horodatage de suppression logique |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de création |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière mise à jour |
+
+**Règles métier :**
+* **Intégrité historique :** Un fournisseur associé à des produits doit être désactivé plutôt que supprimé.
+* **Association facultative :** Un produit peut exister sans fournisseur renseigné (`fournisseur_id` nullable). Un fournisseur inactif ne peut pas être lié à un nouveau produit.
+
+---
+
+### 3.4 `produits`
+*Contient les fiches articles du catalogue.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant unique du produit |
+| `categorie_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `categories(id)` |
+| `fournisseur_id` | `INTEGER` | `NULL`, `FK` | Référence vers `fournisseurs(id)` (facultatif) |
+| `nom` | `TEXT` | `NOT NULL` | Désignation commerciale du produit |
+| `reference` | `TEXT` | `NOT NULL`, `UNIQUE`, `COLLATE NOCASE` | Code article unique (SKU) |
+| `description` | `TEXT` | `NULL` | Caractéristiques du produit |
+| `prix_achat` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Prix d'achat unitaire (en unité entière) |
+| `prix_vente` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Prix de vente unitaire (en unité entière) |
+| `unite` | `TEXT` | `NOT NULL`, `DEFAULT 'piece'` | Unité de mesure (`piece`, `kg`, `litre`, etc.) |
+| `seuil_alerte` | `REAL` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Seuil déclenchant une alerte de stock faible |
+| `actif` | `INTEGER` | `NOT NULL`, `DEFAULT 1`, `CHECK (0, 1)` | Statut du produit au catalogue |
+| `date_suppression` | `TEXT` | `NULL` | Horodatage de suppression logique |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de création |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière mise à jour |
+
+* **Clés étrangères :** `categorie_id` et `fournisseur_id` sont configurés avec `ON DELETE RESTRICT`.
+* **Règles métier :**
+  * Les prix sont stockés sous forme d'entiers (ex: Ariary, centimes d'Euro) pour éviter les erreurs d'arrondi en virgule flottante.
+  * Tout produit ayant un historique (mouvement ou commande) ne peut être supprimé physiquement.
+  * La quantité en stock est déléguée à la vue `vue_stock`.
+
+---
+
+### 3.5 `commandes`
+*Enregistre l'en-tête des commandes passées par les clients.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant interne de la commande |
+| `client_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `utilisateurs(id)` (rôle `client`) |
+| `reference` | `TEXT` | `NOT NULL`, `UNIQUE` | Numéro de commande lisible (ex: `CMD-2026-001`) |
+| `statut` | `TEXT` | `NOT NULL`, `DEFAULT 'brouillon'`, `CHECK` | État d'avancement de la commande |
+| `commentaire` | `TEXT` | `NULL` | Instructions client ou note interne |
+| `telephone_contact` | `TEXT` | `NULL` | Téléphone figé au moment de la commande |
+| `adresse_livraison` | `TEXT` | `NULL` | Adresse de livraison figée pour la commande |
+| `traitee_par` | `INTEGER` | `NULL`, `FK` | Référence vers `utilisateurs(id)` (gestionnaire/admin) |
+| `date_traitement` | `TEXT` | `NULL` | Horodatage de validation/traitement |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de création |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière mise à jour |
+
+* **Clés étrangères :** `client_id` et `traitee_par` utilisent `ON DELETE RESTRICT`.
+
+#### Cycle de vie des statuts (`statut`)
+| Statut | Description et impact |
+| :--- | :--- |
+| `brouillon` | Panier en cours de constitution par le client. |
+| `en_attente` | Commande validée par le client, en attente de prise en charge. |
+| `confirmee` | Commande acceptée par l'équipe *(n'impacte pas encore le stock physique)*. |
+| `livree` | Commande remise au client *(déclenche la sortie de stock)*. |
+| `annulee` | Commande abandonnée ou rejetée. |
+
+**Règles métier :**
+* **Transaction atomique de livraison :** Le passage au statut `livree` et la génération des sorties dans `mouvements_stock` doivent s'exécuter dans une **transaction SQLite unique**.
+* **Données figées :** Les coordonnées de livraison sont copiées dans la commande afin de préserver l'historique si le client modifie son profil ultérieurement.
+
+---
+
+### 3.6 `lignes_commande`
+*Détaille les articles et quantités associés à une commande.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant de la ligne |
+| `commande_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `commandes(id)` |
+| `produit_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `produits(id)` |
+| `quantite` | `REAL` | `NOT NULL`, `CHECK (> 0)` | Quantité commandée |
+| `prix_unitaire` | `INTEGER` | `NOT NULL`, `CHECK (>= 0)` | Prix unitaire figé au moment de l'achat |
+| `montant_ligne` | `INTEGER` | `NOT NULL`, `CHECK (>= 0)` | Sous-total calculé : `arrondi(quantite * prix_unitaire)` |
+| `nom_produit` | `TEXT` | `NOT NULL` | Libellé du produit figé pour l'historique |
+
+* **Clés étrangères :** `commande_id` et `produit_id` sont configurés avec `ON DELETE RESTRICT`.
+* **Contrainte d'unicité :** `UNIQUE (commande_id, produit_id)` — Un même produit ne peut figurer que sur une seule ligne par commande (on incrémente la quantité en cas d'ajout).
+
+---
+
+### 3.7 `mouvements_stock`
+*Journal immuable de tous les flux physiques de marchandises.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant du mouvement |
+| `produit_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `produits(id)` |
+| `utilisateur_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `utilisateurs(id)` (opérateur) |
+| `commande_id` | `INTEGER` | `NULL`, `FK` | Référence vers `commandes(id)` (si lié à une livraison) |
+| `type_mouvement` | `TEXT` | `NOT NULL`, `CHECK` | Valeurs : `initialisation`, `entree`, `sortie` |
+| `quantite` | `REAL` | `NOT NULL`, `CHECK (> 0)` | Quantité déplacée (toujours strictement positive) |
+| `cout_unitaire` | `INTEGER` | `NULL`, `CHECK (>= 0)` | Valorisation unitaire du mouvement |
+| `motif` | `TEXT` | `NOT NULL` | Justification du mouvement (ex: *Réception fournisseur*) |
+| `reference_document` | `TEXT` | `NULL` | Numéro de bon de livraison, facture, etc. |
+| `date_mouvement` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date réelle de l'opération physique |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de saisie informatique |
+
+* **Clés étrangères :** `produit_id`, `utilisateur_id` et `commande_id` utilisent `ON DELETE RESTRICT`.
+
+#### Types de mouvements
+| Type | Impact sur le stock | Règle spécifique |
+| :--- | :--- | :--- |
+| `initialisation` | `+ quantite` | Autorisé **une seule fois** par produit (stock de départ). |
+| `entree` | `+ quantite` | Réapprovisionnement ou retour client. |
+| `sortie` | `- quantite` | Livraison commande, perte ou casse. Ne peut rendre le stock `< 0`. |
+
+>  **Immuabilité comptable :** Un mouvement validé ne doit **jamais** être modifié ni supprimé. En cas d'erreur de saisie, il faut enregistrer un mouvement inverse compensatoire.
+
+---
+
+### 3.8 `parametres_utilisateur`
+*Stocke les préférences d'interface et de configuration par utilisateur.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant du paramètre |
+| `utilisateur_id` | `INTEGER` | `NOT NULL`, `FK` | Référence vers `utilisateurs(id)` (`ON DELETE CASCADE`) |
+| `cle` | `TEXT` | `NOT NULL` | Nom de la préférence (ex: `theme`, `langue`) |
+| `valeur` | `TEXT` | `NULL` | Valeur associée (ex: `sombre`, `fr`) |
+| `date_modification` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Date de dernière modification |
+
+* **Contrainte d'unicité :** `UNIQUE (utilisateur_id, cle)` — Une seule valeur par clé pour un utilisateur donné.
+
+---
+
+### 3.9 `journaux_audit`
+*Trace les événements sensibles pour la sécurité et le débogage.*
+
+| Champ | Type | Contraintes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `INTEGER` | `PK`, `AUTOINCREMENT` | Identifiant du log |
+| `utilisateur_id` | `INTEGER` | `NULL`, `FK` | Auteur de l'action (`ON DELETE SET NULL`) |
+| `action` | `TEXT` | `NOT NULL` | Type d'opération (ex: `CONNEXION`, `LIVRAISON_COMMANDE`) |
+| `type_entite` | `TEXT` | `NOT NULL` | Table ou objet impacté (ex: `produit`, `commande`) |
+| `entite_id` | `INTEGER` | `NULL` | ID de l'enregistrement concerné |
+| `details` | `TEXT` | `NULL` | Données contextuelles (JSON ou texte descriptif) |
+| `date_creation` | `TEXT` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Horodatage de l'événement |
+
+---
+
+## 4. Relations et schéma d'architecture
+
+### Matrice des cardinalités
+| Table parente | Cardinalité | Table enfant | Description de la relation |
+| :--- | :---: | :--- | :--- |
+| `categories` | `1 ── N` | `produits` | Une catégorie regroupe plusieurs produits. |
+| `fournisseurs` | `1 ── N` | `produits` | Un fournisseur approvisionne plusieurs produits. |
+| `produits` | `1 ── N` | `mouvements_stock` | Un produit fait l'objet de multiples mouvements. |
+| `produits` | `1 ── N` | `lignes_commande` | Un produit peut être commandé plusieurs fois. |
+| `utilisateurs` | `1 ── N` | `commandes` | Un client passe plusieurs commandes. |
+| `utilisateurs` | `1 ── N` | `mouvements_stock` | Un gestionnaire saisit plusieurs mouvements. |
+| `utilisateurs` | `1 ── N` | `parametres_utilisateur` | Un utilisateur dispose de plusieurs préférences. |
+| `utilisateurs` | `1 ── N` | `journaux_audit` | Un utilisateur génère plusieurs entrées d'audit. |
+| `commandes` | `1 ── N` | `lignes_commande` | Une commande se compose de plusieurs lignes. |
+| `commandes` | `1 ── N` | `mouvements_stock` | Une commande livrée génère plusieurs sorties de stock. |
+
+### Diagramme relationnel (ERD ASCII)
+
+```text
+CATEGORIES ──────< PRODUITS >────── FOURNISSEURS
+                      │  │
+       ┌──────────────┘  └──────────────┐
+       ▼                                ▼
+LIGNES_COMMANDE >─── COMMANDES ───> MOUVEMENTS_STOCK
+                         │                  ▲
+                         ▼                  │
+                   UTILISATEURS ────────────┘
+                    │        │
+                    ▼        ▼
+   PARAMETRES_UTILISATEUR   JOURNAUX_AUDIT
 ```
+
+---
 
 ## 5. Vues SQL
 
-Les vues permettent de consulter des données calculées sans dupliquer
-les informations.
+Les vues permettent d'encapsuler les calculs complexes et d'offrir une lecture directe des indicateurs métiers.
 
 ### 5.1 `vue_stock`
+Calcule en temps réel le stock physique disponible par produit selon la formule :  
+$$\text{Stock disponible} = \sum \text{Initialisations} + \sum \text{Entrées} - \sum \text{Sorties}$$
 
-Calcule la quantité disponible de chaque produit :
-
-`Stock disponible = Initialisations + Entrées - Sorties`
-
-Exemple d'utilisation :
-
-``` sql
-SELECT *
-FROM vue_stock
-WHERE produit_id = 1;
+```sql
+SELECT * FROM vue_stock WHERE produit_id = 1;
 ```
 
 ### 5.2 `vue_etat_stock`
+Évalue le niveau de criticité du stock de chaque article par rapport à son `seuil_alerte` :
 
-Ajoute un état calculé à chaque produit :
+| État calculé (`etat_stock`) | Règle de déclenchement |
+| :--- | :--- |
+| `rupture` | $\text{Quantité disponible} \le 0$ |
+| `stock_faible` | $0 < \text{Quantité disponible} \le \text{seuil\_alerte}$ |
+| `disponible` | $\text{Quantité disponible} > \text{seuil\_alerte}$ |
 
-  État             Condition
-  ---------------- ----------------------------------------
-  `rupture`        Quantité disponible \<= 0
-  `stock_faible`   Quantité disponible \<= seuil d'alerte
-  `disponible`     Quantité disponible \> seuil d'alerte
-
-Exemples :
-
-``` sql
--- Produits en rupture
-SELECT *
-FROM vue_etat_stock
-WHERE etat_stock = 'rupture';
-
--- Produits en stock faible
-SELECT *
-FROM vue_etat_stock
-WHERE etat_stock = 'stock_faible';
+```sql
+-- Lister les produits à réapprovisionner d'urgence
+SELECT * FROM vue_etat_stock WHERE etat_stock IN ('rupture', 'stock_faible');
 ```
 
 ### 5.3 `vue_total_commandes`
+Agrège les `montant_ligne` pour fournir le montant global de chaque commande.
 
-Calcule le montant total de chaque commande à partir de ses lignes.
-
-``` sql
-SELECT *
-FROM vue_total_commandes
-ORDER BY date_creation DESC;
+```sql
+SELECT * FROM vue_total_commandes ORDER BY date_creation DESC;
 ```
 
-## 6. Index
+---
 
-Les index améliorent les recherches et les jointures les plus
-fréquentes.
+## 6. Index d'optimisation
 
-  ---------------------------------------------------------------------------------
-  Index                             Table                   Utilité
-  --------------------------------- ----------------------- -----------------------
-  `idx_produits_categorie`          `produits`              Filtrer les produits
-                                                            par catégorie
+Des index ciblés garantissent des temps de réponse rapides sur les recherches, filtres et jointures fréquentes :
 
-  `idx_produits_nom`                `produits`              Rechercher les produits
-                                                            par nom
+| Nom de l'index | Table cible | Objectif d'optimisation |
+| :--- | :--- | :--- |
+| `idx_produits_categorie` | `produits` | Filtrage du catalogue par catégorie |
+| `idx_produits_nom` | `produits` | Recherche textuelle par nom de produit |
+| `idx_produits_fournisseur` | `produits` | Filtrage des produits par fournisseur |
+| `idx_mouvements_produit_date` | `mouvements_stock` | Affichage chronologique de la fiche de stock d'un produit |
+| `idx_mouvements_utilisateur` | `mouvements_stock` | Audit des mouvements saisis par un opérateur |
+| `idx_mouvements_type_date` | `mouvements_stock` | Rapports d'entrées/sorties sur une période |
+| `idx_initialisation_unique` | `mouvements_stock` | Garantie d'unicité du mouvement d'initialisation par produit |
+| `idx_commandes_client` | `commandes` | Affichage de l'historique d'achat d'un client |
+| `idx_commandes_statut` | `commandes` | Filtrage du tableau de bord des commandes par statut |
+| `idx_lignes_commande` | `lignes_commande` | Chargement rapide du détail d'une commande |
+| `idx_journaux_utilisateur_date` | `journaux_audit` | Consultation chronologique des logs d'un utilisateur |
 
-  `idx_mouvements_produit_date`     `mouvements_stock`      Consulter l'historique
-                                                            d'un produit
+---
 
-  `idx_mouvements_utilisateur`      `mouvements_stock`      Consulter les
-                                                            mouvements d'un
-                                                            utilisateur
+## 7. Déclencheurs (Triggers SQLite)
 
-  `idx_mouvements_type_date`        `mouvements_stock`      Filtrer les mouvements
-                                                            par type et date
+Des triggers assurent l'intégrité des données au niveau même du moteur SQLite :
 
-  `idx_commandes_client`            `commandes`             Consulter les commandes
-                                                            d'un client
+### Sécurité & Intégrité des flux
+* **`verifier_utilisateur_mouvement` :** Bloque tout mouvement si l'auteur n'est pas un `administrateur` ou `gestionnaire` actif.
+* **`verifier_produit_mouvement` :** Interdit les mouvements sur un produit désactivé ou supprimé logiquement.
+* **`verifier_stock_sortie` :** Empêche toute sortie de stock supérieure au stock disponible actuel.
+* **`verifier_initialisation` :** Bloque l'ajout d'une seconde initialisation sur un produit déjà initialisé.
+* **`interdire_modification_mouvement` & `interdire_suppression_mouvement` :** Garantissent l'immuabilité de l'historique de stock.
 
-  `idx_commandes_statut`            `commandes`             Filtrer les commandes
-                                                            par statut
+### Contrôle des commandes
+* **`verifier_client_commande` :** S'assure que le créateur d'une commande possède bien le rôle `client` et un compte actif.
+* **`verifier_ligne_commande` :** Vérifie que la commande est encore modifiable et que le produit commandé est actif.
 
-  `idx_lignes_commande`             `lignes_commande`       Récupérer les lignes
-                                                            d'une commande
+### Automatisation des horodatages
+* **`actualiser_date_[entite]` :** Met automatiquement à jour le champ `date_modification` lors d'un `UPDATE` sur les tables `utilisateurs`, `categories`, `fournisseurs`, `produits` et `commandes`.
 
-  `idx_journaux_utilisateur_date`   `journaux_audit`        Consulter l'activité
-                                                            d'un utilisateur
+>  **Complémentarité PHP / SQLite :** Les triggers protègent la base contre les incohérences brutes, mais ne remplacent pas la logique métier applicative. Les transitions de statuts (ex: empêcher de repasser une commande `livree` en `brouillon`) et l'atomicité des transactions doivent être gérées dans les services PHP.
 
-  `idx_initialisation_unique`       `mouvements_stock`      Empêcher plusieurs
-                                                            initialisations pour un
-                                                            même produit
-  ---------------------------------------------------------------------------------
-
-## 7. Déclencheurs SQLite
-
-Le script SQL associé définit des déclencheurs pour certaines règles :
-
-  ------------------------------------------------------------------------
-  Déclencheur                          Rôle
-  ------------------------------------ -----------------------------------
-  `verifier_utilisateur_mouvement`     Vérifie que l'auteur du mouvement
-                                       est un administrateur ou un
-                                       gestionnaire actif.
-
-  `verifier_produit_mouvement`         Empêche les mouvements sur un
-                                       produit inactif ou supprimé.
-
-  `verifier_stock_sortie`              Empêche une sortie supérieure au
-                                       stock disponible.
-
-  `verifier_initialisation`            Empêche une deuxième initialisation
-                                       du stock.
-
-  `interdire_modification_mouvement`   Empêche la modification d'un
-                                       mouvement.
-
-  `interdire_suppression_mouvement`    Empêche la suppression d'un
-                                       mouvement.
-
-  `verifier_client_commande`           Vérifie que le propriétaire d'une
-                                       nouvelle commande est un client
-                                       actif.
-
-  `verifier_ligne_commande`            Vérifie que la commande est
-                                       modifiable et que le produit est
-                                       actif.
-
-  `actualiser_date_utilisateur`        Actualise la date de modification
-                                       d'un utilisateur.
-
-  `actualiser_date_categorie`          Actualise la date de modification
-                                       d'une catégorie.
-
-  `actualiser_date_produit`            Actualise la date de modification
-                                       d'un produit.
-
-  `actualiser_date_commande`           Actualise la date de modification
-                                       d'une commande.
-  ------------------------------------------------------------------------
-
-Des déclencheurs complémentaires peuvent protéger les modifications et
-suppressions des lignes de commandes confirmées.
-
-**Important :** les déclencheurs ne remplacent pas la logique métier
-PHP. La confirmation d'une commande doit être réalisée dans une
-transaction unique : vérification des droits, vérification du stock,
-changement du statut et création des mouvements de sortie. En cas
-d'erreur, toute la transaction doit être annulée.
+---
 
 ## 8. Règles de gestion essentielles
 
-1.  Un utilisateur doit être actif pour se connecter.
-2.  Un client ne peut accéder qu'à ses propres commandes.
-3.  Seuls les utilisateurs autorisés peuvent gérer le catalogue et les
-    mouvements.
-4.  Un produit doit être associé à une catégorie existante.
-5.  Une quantité de mouvement doit être strictement positive.
-6.  Le stock disponible ne doit jamais devenir négatif.
-7.  Une commande confirmée ne doit pas être modifiée librement.
-8.  Une commande confirmée doit produire les mouvements de sortie
-    correspondants une seule fois.
-9.  Les mouvements de stock constituent l'historique de référence et ne
-    doivent pas être supprimés.
-10. Les produits et catégories ayant un historique doivent être
-    désactivés plutôt que supprimés physiquement.
-11. Les contrôles d'autorisation doivent être exécutés côté serveur.
-12. Les opérations qui modifient simultanément plusieurs tables doivent
-    utiliser une transaction SQLite.
+1. **Authentification :** Seuls les utilisateurs avec `actif = 1` peuvent ouvrir une session.
+2. **Confidentialité :** Un client n'a accès en lecture qu'aux commandes dont il est propriétaire (`client_id`).
+3. **Habilitations :** La gestion du catalogue et des mouvements est strictement réservée aux rôles `administrateur` et `gestionnaire`.
+4. **Rattachement :** Tout produit doit obligatoirement appartenir à une catégorie valide.
+5. **Positivité :** Les quantités saisies dans `mouvements_stock` et `lignes_commande` doivent être `> 0`.
+6. **Stock positif :** Le solde disponible d'un produit ne peut jamais être négatif.
+7. **Verrouillage commande :** Une fois confirmée ou livrée, une commande n'est plus librement modifiable.
+8. **Déstockage différé :** La confirmation d'une commande réserve intentionnellement le traitement sans impacter le stock ; seule la **livraison** décrémente le stock.
+9. **Atomicité :** La livraison d'une commande (changement de statut + création des mouvements de sortie) s'exécute dans une transaction unique (tout ou rien).
+10. **Traçabilité :** L'historique `mouvements_stock` est inaltérable (pas de `UPDATE` ni de `DELETE`).
+11. **Archivage logique :** Les entités liées à un historique (`produits`, `categories`, `fournisseurs`) sont désactivées (`actif = 0`) et non supprimées.
+12. **Sécurité serveur :** Toutes les règles de droits sont validées côté backend PHP.
+13. **Intégrité multi-tables :** Toute opération impactant plusieurs tables simultanément utilise `BEGIN TRANSACTION` / `COMMIT` / `ROLLBACK`.
 
-## 9. Configuration SQLite
+---
 
-À exécuter pour chaque connexion à la base :
+## 9. Configuration SQLite recommandée
 
-``` sql
-PRAGMA foreign_keys = ON;
-PRAGMA busy_timeout = 5000;
+### À exécuter à chaque ouverture de connexion PDO (PHP)
+```sql
+PRAGMA foreign_keys = ON;     -- Active l'application stricte des clés étrangères (désactivé par défaut dans SQLite)
+PRAGMA busy_timeout = 5000;   -- Attend jusqu'à 5 secondes avant de lever une erreur de verrouillage (database is locked)
 ```
 
-Le mode WAL peut être activé une fois pour la base :
-
-``` sql
-PRAGMA journal_mode = WAL;
+### À exécuter une seule fois lors de l'initialisation de la base
+```sql
+PRAGMA journal_mode = WAL;    -- Active le Write-Ahead Logging pour améliorer la concurrence lecture/écriture
 ```
 
-La configuration `foreign_keys` doit être activée sur chaque connexion
-PDO, car elle n'est pas persistante entre les connexions.
+---
 
-## 10. Points d'attention avant la mise en production
+## 10. Checklist avant mise en production
 
--   Définir précisément les transitions autorisées entre les statuts
-    d'une commande.
--   Faire de la confirmation de commande une opération atomique et
-    idempotente afin d'éviter les doubles sorties de stock.
--   Vérifier les rôles et l'identité du client dans chaque action
-    sensible.
--   Ajouter une politique de gestion des retours et des annulations
-    après confirmation. Une annulation ne doit pas effacer les
-    mouvements déjà enregistrés : elle doit générer des mouvements
-    correctifs adaptés.
--   Définir l'unité monétaire utilisée pour les prix.
--   Vérifier que les quantités décimales sont adaptées aux unités
-    réellement gérées.
--   Sauvegarder régulièrement le fichier SQLite.
--   Ne jamais exposer le fichier de base de données dans le répertoire
-    public du serveur web.
+- [ ] **Machine à états :** Verrouiller toutes les transitions de statuts autorisées pour les commandes dans le code PHP.
+- [ ] **Idempotence :** Garantir qu'une double soumission de livraison ne génère pas de double sortie de stock.
+- [ ] **Gestion des retours :** Prévoir un processus d'annulation post-livraison générant des mouvements d'entrée correctifs (sans effacer l'historique).
+- [ ] **Cohérence monétaire :** Documenter et afficher clairement l'unité monétaire retenue dans l'interface utilisateur.
+- [ ] **Précision des quantités :** Valider que les règles d'arrondi (`REAL`) correspondent aux unités physiques gérées (pièces entières vs poids/volumes décimaux).
+- [ ] **Sécurité système :** Placer le fichier `SoaBat.sqlite` **en dehors** du dossier public (`public/` ou `www/`) du serveur web pour empêcher son téléchargement direct.
+- [ ] **Stratégie de sauvegarde :** Automatiser des sauvegardes régulières à chaud du fichier SQLite (via l'API de backup SQLite ou `.backup`).
 
-------------------------------------------------------------------------
-
-**Fin du document --- StockManager**
+---
+*Document généré et structuré pour le projet **SoaBat**.*
