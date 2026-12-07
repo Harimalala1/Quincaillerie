@@ -226,4 +226,146 @@ final class CommandeRepository
 
         return [$where, $params];
     }
+
+    /**
+     * @param array{q?: string, statut?: string, client?: string,
+     *              date_debut?: string, date_fin?: string} $filtres
+     * @return array<int, Commande>
+     */
+    public function paginerStaff(array $filtres, int $limite, int $offset): array
+    {
+        [$where, $params] = $this->construireWhereStaff($filtres);
+
+        $requete = $this->pdo->prepare("
+            SELECT c.*,
+                   u.nom AS client_nom,
+                   t.nom AS traitee_par_nom,
+                   COALESCE(v.montant_total, 0) AS montant_total,
+                   (
+                       SELECT COUNT(*) FROM lignes_commande l WHERE l.commande_id = c.id
+                   ) AS nombre_lignes
+            FROM commandes c
+            INNER JOIN utilisateurs u ON u.id = c.client_id
+            LEFT JOIN utilisateurs t ON t.id = c.traitee_par
+            LEFT JOIN vue_total_commandes v ON v.commande_id = c.id
+            {$where}
+            ORDER BY
+                CASE c.statut
+                    WHEN 'en_attente' THEN 1
+                    WHEN 'confirmee' THEN 2
+                    WHEN 'brouillon' THEN 3
+                    WHEN 'livree' THEN 4
+                    ELSE 5
+                END,
+                c.date_creation DESC,
+                c.id DESC
+            LIMIT :limite OFFSET :offset
+        ");
+
+        foreach ($params as $cle => $valeur) {
+            $requete->bindValue(':' . $cle, $valeur);
+        }
+
+        $requete->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $requete->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $requete->execute();
+
+        return array_map(
+            static fn (array $ligne): Commande => Commande::fromRow($ligne),
+            $requete->fetchAll()
+        );
+    }
+
+    /**
+     * @param array{q?: string, statut?: string, client?: string,
+     *              date_debut?: string, date_fin?: string} $filtres
+     */
+    public function compterStaff(array $filtres): int
+    {
+        [$where, $params] = $this->construireWhereStaff($filtres);
+
+        $requete = $this->pdo->prepare("
+            SELECT COUNT(*)
+            FROM commandes c
+            INNER JOIN utilisateurs u ON u.id = c.client_id
+            {$where}
+        ");
+        $requete->execute($params);
+
+        return (int) $requete->fetchColumn();
+    }
+
+    /**
+     * Clients pour le filtre de la liste staff.
+     *
+     * @return array<int, array{id: int, nom: string}>
+     */
+    public function clientsFiltre(): array
+    {
+        $requete = $this->pdo->query("
+            SELECT id, nom FROM utilisateurs
+            WHERE role = 'client'
+            ORDER BY nom ASC
+        ");
+
+        return array_map(
+            static fn (array $ligne): array => [
+                'id' => (int) $ligne['id'],
+                'nom' => (string) $ligne['nom'],
+            ],
+            $requete->fetchAll()
+        );
+    }
+
+    /**
+     * @param array{q?: string, statut?: string, client?: string,
+     *              date_debut?: string, date_fin?: string} $filtres
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function construireWhereStaff(array $filtres): array
+    {
+        $conditions = [];
+        $params = [];
+
+        $recherche = trim((string) ($filtres['q'] ?? ''));
+
+        if ($recherche !== '') {
+            $conditions[] = '(c.reference LIKE :q1 OR u.nom LIKE :q2)';
+            $motif = '%' . $recherche . '%';
+            $params['q1'] = $motif;
+            $params['q2'] = $motif;
+        }
+
+        $statut = (string) ($filtres['statut'] ?? '');
+
+        if (array_key_exists($statut, Commande::STATUTS)) {
+            $conditions[] = 'c.statut = :statut';
+            $params['statut'] = $statut;
+        }
+
+        $client = (string) ($filtres['client'] ?? '');
+
+        if ($client !== '' && ctype_digit($client)) {
+            $conditions[] = 'c.client_id = :client';
+            $params['client'] = (int) $client;
+        }
+
+        $debut = (string) ($filtres['date_debut'] ?? '');
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $debut) === 1) {
+            $conditions[] = 'c.date_creation >= :debut';
+            $params['debut'] = $debut . ' 00:00:00';
+        }
+
+        $fin = (string) ($filtres['date_fin'] ?? '');
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fin) === 1) {
+            $conditions[] = 'c.date_creation <= :fin';
+            $params['fin'] = $fin . ' 23:59:59';
+        }
+
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
+        return [$where, $params];
+    }
 }
