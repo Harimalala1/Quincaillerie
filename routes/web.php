@@ -35,14 +35,19 @@ use App\Controllers\CommandeController;
 use App\Middleware\ClientMiddleware;
 use App\Repositories\CommandeRepository;
 use App\Services\CommandeService;
+use App\Controllers\AuditController;
+use App\Repositories\AuditRepository;
+use App\Services\AuditJournalService;
 
 
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
+$audit = new AuditController(new AuditJournalService(new AuditRepository($pdo)));
 
 \Flight::route('GET /login', [$auth, 'showLogin'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /logout', [$auth, 'logout'])->addMiddleware(AuthMiddleware::class);
+\Flight::route('GET /journal', [$audit, 'index'])->addMiddleware(AdminMiddleware::class);
 
 
 $utilisateurs = new UtilisateurController(
