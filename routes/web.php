@@ -26,6 +26,15 @@ use App\Services\FournisseurService;
 use App\Controllers\ProduitController;
 use App\Services\ProduitService;
 
+use App\Controllers\MouvementStockController;
+use App\Repositories\MouvementStockRepository;
+use App\Repositories\ProduitRepository;
+use App\Services\MouvementStockService;
+
+use App\Controllers\CommandeController;
+use App\Middleware\ClientMiddleware;
+use App\Repositories\CommandeRepository;
+
 
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
@@ -105,13 +114,24 @@ $fournisseurs = new FournisseurController(
 }, [StaffMiddleware::class]);
 
 
-use App\Controllers\CommandeController;
-use App\Middleware\ClientMiddleware;
-use App\Repositories\CommandeRepository;
-use App\Repositories\MouvementStockRepository;
-use App\Repositories\ProduitRepository;
-use App\Services\CommandeService;
-use App\Services\ProduitService;
+$mouvements = new MouvementStockController(
+    new MouvementStockService(
+        new MouvementStockRepository($pdo),
+        new ProduitRepository($pdo)
+    )
+);
+
+\Flight::group('/mouvements', function () use ($mouvements): void {
+    \Flight::route('GET /', [$mouvements, 'index']);
+    \Flight::route('GET /entree', [$mouvements, 'entreeForm']);
+    \Flight::route('POST /entree', [$mouvements, 'entreeStore']);
+    \Flight::route('GET /sortie', [$mouvements, 'sortieForm']);
+    \Flight::route('POST /sortie', [$mouvements, 'sortieStore']);
+    \Flight::route('GET /initialisation', [$mouvements, 'initialisationForm']);
+    \Flight::route('POST /initialisation', [$mouvements, 'initialisationStore']);
+    \Flight::route('GET /@id', [$mouvements, 'show']);
+}, [StaffMiddleware::class]);
+
 
 $commandes = new CommandeController(
     new CommandeService(
@@ -135,3 +155,6 @@ $commandes = new CommandeController(
     \Flight::route('GET /@id', [$commandes, 'show']);
     \Flight::route('POST /@id/annuler', [$commandes, 'annuler']);
 }, [ClientMiddleware::class]);
+
+
+
