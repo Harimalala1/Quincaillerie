@@ -1,0 +1,275 @@
+:root {
+    --app-sidebar-width: 260px;
+    --app-sidebar-bg: #1f2937;
+    --app-sidebar-hover: #374151;
+    --app-sidebar-active: #0d6efd;
+    --app-topbar-height: 64px;
+    --app-bg: #f3f4f6;
+}
+
+body.app-body {
+    background-color: var(--app-bg);
+    min-height: 100vh;
+    font-size: 0.95rem;
+}
+
+body.app-body .app-main {
+    min-height: 100vh;
+    transition: margin-left 0.2s ease;
+}
+
+@media (min-width: 992px) {
+    body.app-body .app-main {
+        margin-left: var(--app-sidebar-width);
+    }
+}
+
+/* ---------- Menu latéral ---------- */
+.app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--app-sidebar-width);
+    background-color: var(--app-sidebar-bg);
+    color: #e5e7eb;
+    z-index: 1030;
+    overflow-y: auto;
+    padding-bottom: 1rem;
+}
+
+.app-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 1.25rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-brand:hover {
+    color: #ffffff;
+}
+
+.app-brand i {
+    color: #60a5fa;
+    font-size: 1.4rem;
+}
+
+.app-brand-inline {
+    border-bottom: 0;
+    padding: 0;
+    color: var(--app-sidebar-bg);
+    font-size: 1.05rem;
+}
+
+.app-brand-inline i {
+    color: #0d6efd;
+}
+
+.app-nav {
+    padding: 0.75rem 0.75rem 0;
+    gap: 0.15rem;
+}
+
+.app-nav-title {
+    padding: 0.9rem 0.75rem 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9ca3af;
+}
+
+.app-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.5rem;
+    color: #d1d5db;
+    font-weight: 500;
+}
+
+.app-nav .nav-link i {
+    width: 1.25rem;
+    text-align: center;
+    font-size: 1rem;
+}
+
+.app-nav .nav-link:hover {
+    background-color: var(--app-sidebar-hover);
+    color: #ffffff;
+}
+
+.app-nav .nav-link.active {
+    background-color: var(--app-sidebar-active);
+    color: #ffffff;
+}
+
+.app-sidebar-footer {
+    margin-top: auto;
+    padding: 1rem 1.25rem;
+    font-size: 0.75rem;
+    color: #9ca3af;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-offcanvas {
+    background-color: var(--app-sidebar-bg);
+    color: #e5e7eb;
+}
+
+.app-offcanvas .offcanvas-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Barre supérieure ---------- */
+.app-topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--app-topbar-height);
+    padding: 0.5rem 1.25rem;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.app-page-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #0d6efd;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.app-content {
+    max-width: 1400px;
+}
+
+/* ---------- Cartes et tableaux ---------- */
+.card {
+    border-radius: 0.75rem;
+}
+
+.card-stat .card-body {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.card-stat .stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 0.75rem;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+}
+
+.table > :not(caption) > * > * {
+    vertical-align: middle;
+}
+
+.table thead th {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+    background-color: #f9fafb;
+    white-space: nowrap;
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: #f3f4f6;
+}
+
+.table-actions {
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* ---------- Formulaires ---------- */
+.form-label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #374151;
+}
+
+.form-text {
+    font-size: 0.78rem;
+}
+
+.required::after {
+    content: " *";
+    color: #dc3545;
+}
+
+/* ---------- Connexion ---------- */
+body.app-auth-body {
+    min-height: 100vh;
+    margin: 0;
+    background: linear-gradient(135deg, #1f2937 0%, #0d6efd 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.app-auth-wrapper {
+    width: 100%;
+    max-width: 440px;
+    padding: 1.5rem;
+}
+
+.app-auth-card {
+    border-radius: 1rem;
+}
+
+.app-auth-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 1rem;
+    background-color: #eff6ff;
+    color: #0d6efd;
+    font-size: 1.75rem;
+}
+
+/* ---------- Impression ---------- */
+@media print {
+    .app-sidebar,
+    .app-topbar,
+    .btn,
+    .pagination,
+    .alert {
+        display: none !important;
+    }
+
+    body.app-body .app-main {
+        margin-left: 0 !important;
+    }
+
+    .app-content {
+        max-width: 100%;
+    }
+}
