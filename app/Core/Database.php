@@ -19,7 +19,7 @@ final class Database
         }
 
         $root = dirname(__DIR__, 2);
-        $configuredPath = $_ENV['DB_PATH'] ?? 'database/stockeasy.sqlite';
+        $configuredPath = $_ENV['DB_PATH'] ?? 'database/stockmanager.sqlite';
         $databasePath = str_starts_with($configuredPath, DIRECTORY_SEPARATOR)
             || preg_match('/^[A-Za-z]:\\\\/', $configuredPath) === 1
             ? $configuredPath
