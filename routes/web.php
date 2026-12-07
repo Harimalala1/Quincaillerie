@@ -58,3 +58,33 @@ $categories = new CategorieController(
     \Flight::route('POST /@id/statut', [$categories, 'toggle']);
     \Flight::route('POST /@id/supprimer', [$categories, 'destroy']);
 }, [StaffMiddleware::class]);
+
+use App\Controllers\ProduitController;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\StaffMiddleware;
+use App\Repositories\CategorieRepository;
+use App\Repositories\FournisseurRepository;
+use App\Repositories\ProduitRepository;
+use App\Services\CategorieService;
+use App\Services\FournisseurService;
+use App\Services\ProduitService;
+
+$produits = new ProduitController(
+    new ProduitService(new ProduitRepository($pdo)),
+    new CategorieService(new CategorieRepository($pdo)),
+    new FournisseurService(new FournisseurRepository($pdo))
+);
+
+// Lecture : tous les utilisateurs connectés (le client ne voit que l'actif).
+\Flight::route('GET /produits', [$produits, 'index'])->addMiddleware(AuthMiddleware::class);
+\Flight::route('GET /produits/nouveau', [$produits, 'create'])->addMiddleware(StaffMiddleware::class);
+\Flight::route('GET /produits/@id', [$produits, 'show'])->addMiddleware(AuthMiddleware::class);
+
+// Écriture : staff uniquement.
+\Flight::group('/produits', function () use ($produits): void {
+    \Flight::route('POST /', [$produits, 'store']);
+    \Flight::route('GET /@id/modifier', [$produits, 'edit']);
+    \Flight::route('POST /@id', [$produits, 'update']);
+    \Flight::route('POST /@id/statut', [$produits, 'toggle']);
+    \Flight::route('POST /@id/supprimer', [$produits, 'destroy']);
+}, [StaffMiddleware::class]);
