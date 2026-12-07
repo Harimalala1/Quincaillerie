@@ -156,5 +156,21 @@ $commandes = new CommandeController(
     \Flight::route('POST /@id/annuler', [$commandes, 'annuler']);
 }, [ClientMiddleware::class]);
 
+use App\Controllers\TraitementCommandeController;
+use App\Services\TraitementCommandeService;
 
+$traitement = new TraitementCommandeController(
+    new TraitementCommandeService(
+        new CommandeRepository($pdo),
+        new MouvementStockRepository($pdo)
+    )
+);
+
+\Flight::group('/traitement-commandes', function () use ($traitement): void {
+    \Flight::route('GET /', [$traitement, 'index']);
+    \Flight::route('GET /@id', [$traitement, 'show']);
+    \Flight::route('POST /@id/confirmer', [$traitement, 'confirmer']);
+    \Flight::route('POST /@id/livrer', [$traitement, 'livrer']);
+    \Flight::route('POST /@id/annuler', [$traitement, 'annuler']);
+}, [StaffMiddleware::class]);
 
