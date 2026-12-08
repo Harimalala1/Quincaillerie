@@ -17,9 +17,9 @@ if ((int) $pdo->query('SELECT COUNT(*) FROM utilisateurs')->fetchColumn() > 0) {
 }
 
 $utilisateurs = [
-    ['Administrateur StockEasy', 'admin@gmail.com', 'Admin@2026', 'administrateur', '034 00 000 01'],
-    ['Gestionnaire StockEasy', 'gestion@gmail.com', 'Gestion@2026', 'gestionnaire', '034 00 000 02'],
-    ['Client Démo', 'client@gmail.com', 'Client@2026', 'client', '034 00 000 03'],
+    ['Administrateur', 'admin@gmail.com', 'Admin@2026', 'administrateur', '034 00 000 01'],
+    ['Gestionnaire', 'gestion@gmail.com', 'Gestion@2026', 'gestionnaire', '034 00 000 02'],
+    ['Client', 'client@gmail.com', 'Client@2026', 'client', '034 00 000 03'],
 ];
 
 $categories = [
