@@ -1,62 +1,129 @@
-# StockEasy
+# SoaBat
 
-Base d'application de gestion de stock construite avec PHP 8.2, FlightPHP,
-SQLite, HTML/CSS/JavaScript et Chart.js.
+## Présentation
+
+Ce projet est une application web développée en PHP avec le micro-framework **FlightPHP** et une base de données **SQLite**.
+
+L'objectif est de fournir une architecture légère, simple à installer et facile à maintenir, sans nécessiter de serveur de base de données externe.
+
+## Technologies utilisées
+
+- **PHP** : langage de programmation principal.
+- **FlightPHP** : micro-framework PHP pour la gestion des routes et des requêtes HTTP.
+- **SQLite** : système de gestion de base de données embarqué.
+- **Composer** : gestionnaire de dépendances PHP.
 
 ## Prérequis
 
-- PHP 8.2 ou supérieur avec les extensions `pdo_sqlite` et `sqlite3`
-- Composer
+Avant de commencer, assurez-vous d'avoir installé :
 
-## Installation locale
+- PHP 8.1 ou supérieur.
+- Composer.
+- Les extensions PHP `pdo`, `pdo_sqlite` et `sqlite3`.
+- Git (facultatif, pour cloner le projet).
 
-```powershell
-Copy-Item .env.example .env
+## Installation
+
+### 1. Récupérer le projet
+
+```bash
+git clone <URL_DU_DEPOT>
+cd <NOM_DU_PROJET>
+```
+
+### 2. Installer les dépendances
+
+```bash
 composer install
-composer migrate
-composer serve
 ```
 
-Ouvrir ensuite <http://localhost:8000>.
+### 3. Configurer la base de données (non necessaire)
 
-Le serveur PHP intégré est prévu uniquement pour le développement. En production,
-configurer le serveur web pour que son document root pointe vers `public/`.
+Créer le fichier SQLite si celui-ci n'existe pas :
 
-## Organisation
+```bash
+mkdir -p database
+touch database/stockmanager.sqlite
 
-```text
-app/
-  Controllers/      Contrôleurs HTTP (récupèrent la requête et choisissent la vue)
-  Core/             Base MVC, connexion SQLite, routeur et rendu de vues
-  Middleware/       Contrôles d'accès, CSRF et autres filtres HTTP à ajouter
-  Models/           Modèles métier à ajouter si nécessaire
-  Repositories/     Requêtes SQLite et accès aux données
-  Services/         Règles métier et cas d'utilisation
-  Views/            Templates PHP, rangés par écran
-database/
-  migrations/       Schéma et migrations SQLite versionnées
-public/
-  assets/           CSS et JavaScript servis publiquement
-  index.php         Point d'entrée HTTP unique
-routes/
-  web.php           Déclaration des routes FlightPHP
-storage/            Base SQLite et journaux, non exposés par le serveur web
+# executer le database 
+sqlite3 stockmanager.sqlite < migrations/002_script_base.sql
+
+# executer le seed (données)
+php database\seed.php   
 ```
 
-## Routes initiales
+Vérifier que PHP dispose bien de l'extension SQLite :
 
-- `GET /` : tableau de bord avec indicateurs et graphique Chart.js
-- `GET /produits` : liste des produits actifs
-- `GET /produits/nouveau` : formulaire de création
-- `POST /produits` : création d'un produit
+```bash
+php -m | grep -i sqlite
+```
 
-La migration crée les tables `users`, `categories`, `suppliers`, `products`,
-`stock_movements` et `audit_logs`. Le stock est calculé à partir des mouvements :
-les quantités ne doivent pas être éditées directement depuis la fiche produit.
+### 4. Initialiser la base de données
 
-## Prochaines étapes métier
+Exécuter les éventuels scripts SQL d'initialisation ou de création des tables prévus dans le dossier `database/`.
 
-Compléter les modules de catégories, fournisseurs, authentification,
-autorisations par rôle, mouvements transactionnels, historique, corbeille,
-journal d'audit, pagination et tests. Ajouter la protection CSRF et les contrôles
-d'accès serveur avant d'exposer les formulaires en production.
+### 5. Lancer le serveur de développement
+
+```bash
+php -S localhost:8000 -t public
+```
+
+L'application sera accessible à l'adresse suivante :
+
+http://localhost:8000
+
+## Configuration
+
+Les paramètres de configuration de l'application doivent être définis dans le fichier `.env` ou dans le fichier de configuration prévu à cet effet.
+
+Exemple :
+
+```env
+APP_ENV=development
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+DB_DRIVER=sqlite
+DB_DATABASE=database/stockmanager.sqlite
+```
+
+## Développement
+
+Les routes HTTP sont gérées par FlightPHP.
+
+La connexion à la base de données SQLite peut être effectuée à l'aide de PDO.
+
+Exemple de connexion :
+
+```php
+$pdo = new PDO('sqlite:database/database.sqlite');
+
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+```
+
+## Commandes utiles
+
+Installer les dépendances :
+
+```bash
+composer install
+```
+
+Mettre à jour les dépendances :
+
+```bash
+composer update
+```
+
+Lancer le serveur local :
+
+```bash
+php -S localhost:8000 -t public
+```
+
+Vérifier la version de PHP :
+
+```bash
+php -v
+```
+

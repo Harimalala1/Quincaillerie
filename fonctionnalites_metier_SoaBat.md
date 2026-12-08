@@ -1,8 +1,8 @@
-# StockEasy --- Cahier des fonctionnalités métier
+# SoaBat --- Cahier des fonctionnalités métier
 
 ## 1. Présentation du projet
 
-**Nom :** StockEasy\
+**Nom :** SoaBat\
     **Domaine :** gestion de stock d'une quincaillerie\
     **Objectif :** fournir une application web permettant de gérer les
     produits vendus dans une quincaillerie, leurs catégories, leurs
@@ -271,7 +271,7 @@
     ## 5. Exigences transversales issues des 10 besoins du PDF
 
     -----------------------------------------------------------------------
-    Besoin                              Application dans StockEasy
+    Besoin                              Application dans SoaBat
     ----------------------------------- -----------------------------------
     1\. Authentification                Inscription, connexion/déconnexion,
                                         mot de passe oublié, session,

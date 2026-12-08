@@ -1,4 +1,4 @@
-# StockEasy --- Plan de réalisation et TODO
+# SoaBat --- Plan de réalisation et TODO
 
 ## 1. Configuration retenue
 
@@ -29,7 +29,7 @@
 -   [ok] Vérifier que l'extension PDO SQLite est activée.
 -   [] Vérifier Composer.(n'est pas encore utiliser)
 -   [ok] Vérifier que le serveur PHP local fonctionne.
--   [ok] Créer le dossier du projet `StockEasy`.
+-   [ok] Créer le dossier du projet `SoaBat`.
 
 ### 1.2 Installer FlightPHP
 
@@ -63,7 +63,7 @@ route de test affiche une réponse.
 
 ### 2.1 Connexion à la base
 
--   [ ] Créer le fichier SQLite `database/stockeasy.sqlite`.
+-   [ ] Créer le fichier SQLite `database/SoaBat.sqlite`.
 -   [ ] Créer une classe ou un service de connexion PDO.
 -   [ ] Activer `PRAGMA foreign_keys = ON` sur chaque connexion SQLite.
 -   [ ] Configurer le mode d'erreur PDO en exception.
