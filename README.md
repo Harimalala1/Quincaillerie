@@ -46,7 +46,7 @@ mkdir -p database
 touch database/stockmanager.sqlite
 
 # executer le database 
-sqlite3 stockmanager.sqlite < migrations/002_script_base.sql
+sqlite3 stockmanager.sqlite < migrations/003_script_base_final.sql
 
 # executer le seed (données)
 php database\seed.php   
