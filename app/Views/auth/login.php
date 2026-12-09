@@ -41,5 +41,7 @@ $errors = form_errors();
 </form>
 
 <p class="text-center text-muted small mt-4 mb-0">
-    Contactez l'administrateur si vous n'avez pas de compte.
+    Admin: 'admin@gmail.com' / 'Admin@2026' <br>
+    Gestionnaire: 'gestion@gmail.com' / 'Gestion@2026' <br>
+    Client: 'client@gmail.com' / 'Client@2026'
 </p>
