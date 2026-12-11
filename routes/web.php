@@ -40,13 +40,17 @@ use App\Repositories\AuditRepository;
 use App\Services\AuditJournalService;
 use App\Controllers\CompteController;
 use App\Controllers\CorbeilleController;
+use App\Repositories\CorbeilleRepository;
+use App\Services\CorbeilleService;
 
 
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
 $audit = new AuditController(new AuditJournalService(new AuditRepository($pdo)));
 $compte = new CompteController();
-$corbeille = new CorbeilleController();
+$corbeille = new CorbeilleController(
+    new CorbeilleService(new CorbeilleRepository($pdo))
+);
 
 \Flight::route('GET /login', [$auth, 'showLogin'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
@@ -56,6 +60,7 @@ $corbeille = new CorbeilleController();
 \Flight::route('GET /parametres', [$compte, 'parametres'])->addMiddleware(AuthMiddleware::class);
 \Flight::route('GET /corbeille', [$corbeille, 'index'])->addMiddleware(AdminMiddleware::class);
 \Flight::route('POST /corbeille/restaurer', [$corbeille, 'restaurer'])->addMiddleware(AdminMiddleware::class);
+\Flight::route('POST /corbeille/supprimer', [$corbeille, 'supprimerDefinitivement'])->addMiddleware(AdminMiddleware::class);
 \Flight::route('POST /parametres', [$compte, 'enregistrerParametres'])->addMiddleware(AuthMiddleware::class);
 
 
