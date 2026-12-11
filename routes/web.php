@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Core\Database;
 use App\Core\Router;
 use App\Controllers\AuthController;
+use App\Controllers\MotDePasseOublieController;
+use App\Repositories\ReinitialisationMotDePasseRepository;
+use App\Services\MailService;
+use App\Services\ReinitialisationMotDePasseService;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Services\AuthService;
@@ -55,6 +59,19 @@ $corbeille = new CorbeilleController(
 \Flight::route('GET /login', [$auth, 'showLogin'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /login', [$auth, 'login'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /logout', [$auth, 'logout'])->addMiddleware(AuthMiddleware::class);
+
+// Mot de passe oublié : accessible sans connexion.
+$motDePasseOublie = new MotDePasseOublieController(
+    new ReinitialisationMotDePasseService(
+        new ReinitialisationMotDePasseRepository($pdo),
+        new MailService()
+    )
+);
+
+\Flight::route('GET /mot-de-passe-oublie', [$motDePasseOublie, 'showDemande'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('POST /mot-de-passe-oublie', [$motDePasseOublie, 'demander'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('GET /mot-de-passe-oublie/@jeton', [$motDePasseOublie, 'showReinitialisation'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('POST /mot-de-passe-oublie/@jeton', [$motDePasseOublie, 'reinitialiser'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('GET /journal', [$audit, 'index'])->addMiddleware(AdminMiddleware::class);
 \Flight::route('GET /profil', [$compte, 'profil'])->addMiddleware(AuthMiddleware::class);
 \Flight::route('GET /parametres', [$compte, 'parametres'])->addMiddleware(AuthMiddleware::class);

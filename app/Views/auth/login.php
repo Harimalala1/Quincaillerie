@@ -39,3 +39,7 @@ $errors = form_errors();
         <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
     </button>
 </form>
+
+<div class="text-center mt-3">
+    <a href="/mot-de-passe-oublie" class="small">Mot de passe oublié ?</a>
+</div>
