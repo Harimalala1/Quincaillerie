@@ -52,6 +52,10 @@ use App\Controllers\CorbeilleController;
 use App\Repositories\CorbeilleRepository;
 use App\Services\CorbeilleService;
 
+use App\Controllers\HistoriqueCommandeController;
+use App\Repositories\HistoriqueCommandeRepository;
+use App\Services\HistoriqueCommandeService;
+
 
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
@@ -234,3 +238,13 @@ $traitement = new TraitementCommandeController(
     \Flight::route('POST /@id/annuler', [$traitement, 'annuler']);
 }, [StaffMiddleware::class]);
 
+$historiqueCommandes = new HistoriqueCommandeController(
+    new HistoriqueCommandeService(
+        new HistoriqueCommandeRepository($pdo)
+    )
+);
+
+
+\Flight::group('/historique-commandes', function () use ($historiqueCommandes): void {
+    \Flight::route('GET /', [$historiqueCommandes, 'index']);
+}, [StaffMiddleware::class]);

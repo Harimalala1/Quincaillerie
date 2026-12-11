@@ -39,6 +39,9 @@
         <a class="nav-link <?= $estActif('/traitement-commandes') ?>" href="/traitement-commandes">
             <i class="bi bi-receipt"></i> Commandes à traiter
         </a>
+        <a class="nav-link <?= $estActif('/historique-commandes') ?>" href="/historique-commandes">
+            <i class="bi bi-clock-history"></i> Historique des commandes
+        </a>
     <?php endif; ?>
 
     <?php if ($utilisateur->estClient()): ?>

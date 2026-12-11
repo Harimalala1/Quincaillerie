@@ -408,4 +408,37 @@ final class CommandeRepository
 
         return [$where, $params];
     }
+
+
+    /**
+     * Enregistre une modification du statut d'une commande.
+     */
+    public function enregistrerHistoriqueStatut(
+        int $commandeId,
+        ?string $ancienStatut,
+        string $nouveauStatut,
+        ?int $utilisateurId
+    ): void {
+        $requete = $this->pdo->prepare("
+            INSERT INTO historique_statuts_commandes (
+                commande_id,
+                ancien_statut,
+                nouveau_statut,
+                utilisateur_id
+            ) VALUES (
+                :commande_id,
+                :ancien_statut,
+                :nouveau_statut,
+                :utilisateur_id
+            )
+        ");
+
+        $requete->execute([
+            'commande_id' => $commandeId,
+            'ancien_statut' => $ancienStatut,
+            'nouveau_statut' => $nouveauStatut,
+            'utilisateur_id' => $utilisateurId,
+        ]);
+    }
+
 }

@@ -64,20 +64,83 @@ final class TraitementCommandeService
      *
      * @return string|null message d'erreur
      */
+    // public function confirmer(int $commandeId, int $staffId): ?string
+    // {
+    //     $commande = $this->commandes->trouverParId($commandeId);
+
+    //     if ($commande === null) {
+    //         return 'Commande introuvable.';
+    //     }
+
+    //     if ($commande->statut !== 'en_attente') {
+    //         return 'Seule une commande « en attente » peut être confirmée.';
+    //     }
+
+    //     if (!$this->commandes->mettreAJourStatut($commandeId, 'confirmee', $staffId, 'en_attente')) {
+    //         return 'La commande a déjà été traitée. Rechargez la page.';
+    //     }
+
+    //     AuditService::log('COMMANDE_CONFIRMATION', 'commande', $commandeId, [
+    //         'reference' => $commande->reference,
+    //     ]);
+
+    //     return null;
+    // }
+
+    /**
+     * en_attente → confirmee
+     *
+     * @return string|null message d'erreur
+     */
     public function confirmer(int $commandeId, int $staffId): ?string
     {
-        $commande = $this->commandes->trouverParId($commandeId);
+        $pdo = Database::connection();
 
-        if ($commande === null) {
-            return 'Commande introuvable.';
-        }
+        try {
+            $pdo->beginTransaction();
 
-        if ($commande->statut !== 'en_attente') {
-            return 'Seule une commande « en attente » peut être confirmée.';
-        }
+            $commande = $this->commandes->trouverParId($commandeId);
 
-        if (!$this->commandes->mettreAJourStatut($commandeId, 'confirmee', $staffId, 'en_attente')) {
-            return 'La commande a déjà été traitée. Rechargez la page.';
+            if ($commande === null) {
+                $pdo->rollBack();
+                return 'Commande introuvable.';
+            }
+
+            if ($commande->statut !== 'en_attente') {
+                $pdo->rollBack();
+                return 'Seule une commande « en attente » peut être confirmée.';
+            }
+
+            $ancienStatut = $commande->statut;
+            $nouveauStatut = 'confirmee';
+
+            if (!$this->commandes->mettreAJourStatut(
+                $commandeId,
+                $nouveauStatut,
+                $staffId,
+                $ancienStatut
+            )) {
+                $pdo->rollBack();
+                return 'La commande a déjà été traitée. Rechargez la page.';
+            }
+
+            $this->commandes->enregistrerHistoriqueStatut(
+                $commandeId,
+                $ancienStatut,
+                $nouveauStatut,
+                $staffId
+            );
+
+            $pdo->commit();
+
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log('Confirmation commande : ' . $exception->getMessage());
+
+            return 'Une erreur est survenue lors de la confirmation.';
         }
 
         AuditService::log('COMMANDE_CONFIRMATION', 'commande', $commandeId, [
@@ -86,6 +149,7 @@ final class TraitementCommandeService
 
         return null;
     }
+
 
     /**
      * confirmee → livree : crée les sorties de stock dans la même transaction.
@@ -136,11 +200,32 @@ final class TraitementCommandeService
             }
 
             // Garde d'idempotence : si une autre requête a déjà livré, 0 ligne affectée.
-            if (!$this->commandes->mettreAJourStatut($commandeId, 'livree', $staffId, 'confirmee')) {
+            // if (!$this->commandes->mettreAJourStatut($commandeId, 'livree', $staffId, 'confirmee')) {
+            //     $pdo->rollBack();
+
+            //     return 'La commande a déjà été livrée ou modifiée. Rechargez la page.';
+            // }
+            $ancienStatut = $commande->statut;
+            $nouveauStatut = 'livree';
+
+            if (!$this->commandes->mettreAJourStatut(
+                $commandeId,
+                $nouveauStatut,
+                $staffId,
+                $ancienStatut
+            )) {
                 $pdo->rollBack();
 
                 return 'La commande a déjà été livrée ou modifiée. Rechargez la page.';
             }
+
+            // Enregistrer le changement de statut dans l'historique.
+            $this->commandes->enregistrerHistoriqueStatut(
+                $commandeId,
+                $ancienStatut,
+                $nouveauStatut,
+                $staffId
+            );
 
             foreach ($lignes as $ligne) {
                 $this->mouvements->creer([
@@ -193,6 +278,40 @@ final class TraitementCommandeService
         return null;
     }
 
+    // /**
+    //  * en_attente|confirmee → annulee
+    //  *
+    //  * @return string|null message d'erreur
+    //  */
+    // public function annuler(int $commandeId, int $staffId): ?string
+    // {
+    //     $commande = $this->commandes->trouverParId($commandeId);
+
+    //     if ($commande === null) {
+    //         return 'Commande introuvable.';
+    //     }
+
+    //     if (!in_array($commande->statut, ['en_attente', 'confirmee'], true)) {
+    //         return 'Cette commande ne peut plus être annulée.';
+    //     }
+
+    //     if (!$this->commandes->mettreAJourStatut(
+    //         $commandeId,
+    //         'annulee',
+    //         $staffId,
+    //         $commande->statut
+    //     )) {
+    //         return 'La commande a déjà été traitée. Rechargez la page.';
+    //     }
+
+    //     AuditService::log('COMMANDE_ANNULATION', 'commande', $commandeId, [
+    //         'reference' => $commande->reference,
+    //         'ancien_statut' => $commande->statut,
+    //     ]);
+
+    //     return null;
+    // }
+
     /**
      * en_attente|confirmee → annulee
      *
@@ -200,32 +319,63 @@ final class TraitementCommandeService
      */
     public function annuler(int $commandeId, int $staffId): ?string
     {
-        $commande = $this->commandes->trouverParId($commandeId);
+        $pdo = Database::connection();
 
-        if ($commande === null) {
-            return 'Commande introuvable.';
-        }
+        try {
+            $pdo->beginTransaction();
 
-        if (!in_array($commande->statut, ['en_attente', 'confirmee'], true)) {
-            return 'Cette commande ne peut plus être annulée.';
-        }
+            $commande = $this->commandes->trouverParId($commandeId);
 
-        if (!$this->commandes->mettreAJourStatut(
-            $commandeId,
-            'annulee',
-            $staffId,
-            $commande->statut
-        )) {
-            return 'La commande a déjà été traitée. Rechargez la page.';
+            if ($commande === null) {
+                $pdo->rollBack();
+                return 'Commande introuvable.';
+            }
+
+            if (!in_array($commande->statut, ['en_attente', 'confirmee'], true)) {
+                $pdo->rollBack();
+                return 'Cette commande ne peut plus être annulée.';
+            }
+
+            $ancienStatut = $commande->statut;
+            $nouveauStatut = 'annulee';
+
+            if (!$this->commandes->mettreAJourStatut(
+                $commandeId,
+                $nouveauStatut,
+                $staffId,
+                $ancienStatut
+            )) {
+                $pdo->rollBack();
+                return 'La commande a déjà été traitée. Rechargez la page.';
+            }
+
+            $this->commandes->enregistrerHistoriqueStatut(
+                $commandeId,
+                $ancienStatut,
+                $nouveauStatut,
+                $staffId
+            );
+
+            $pdo->commit();
+
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log('Annulation commande : ' . $exception->getMessage());
+
+            return 'Une erreur est survenue lors de l\'annulation.';
         }
 
         AuditService::log('COMMANDE_ANNULATION', 'commande', $commandeId, [
             'reference' => $commande->reference,
-            'ancien_statut' => $commande->statut,
+            'ancien_statut' => $ancienStatut,
         ]);
 
         return null;
     }
+
 
     private function formaterQuantite(float $quantite): string
     {
