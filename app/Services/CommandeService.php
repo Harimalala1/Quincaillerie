@@ -166,6 +166,12 @@ final class CommandeService
                 'telephone_contact' => null,
                 'adresse_livraison' => null,
             ]);
+            $this->commandes->enregistrerHistoriqueStatut(
+                $commandeId,
+                null,
+                'en_attente',
+                $clientId
+            );
 
             foreach ($articles as $article) {
                 $produit = $article['produit'];
@@ -255,6 +261,7 @@ final class CommandeService
     /**
      * @return string|null message d'erreur
      */
+
     public function annulerParClient(int $commandeId, int $clientId): ?string
     {
         $commande = $this->commandes->trouverParId($commandeId);
@@ -267,8 +274,46 @@ final class CommandeService
             return 'Cette commande ne peut plus être annulée. Contactez un gestionnaire.';
         }
 
-        if (!$this->commandes->mettreAJourStatut($commandeId, 'annulee', null, $commande->statut)) {
-            return 'La commande a déjà été traitée. Rechargez la page.';
+        $pdo = Database::connection();
+
+        try {
+            $pdo->beginTransaction();
+
+            $ancienStatut = $commande->statut;
+            $nouveauStatut = 'annulee';
+
+            $miseAJour = $this->commandes->mettreAJourStatut(
+                $commandeId,
+                $nouveauStatut,
+                null,
+                $ancienStatut
+            );
+
+            if (!$miseAJour) {
+                $pdo->rollBack();
+
+                return 'La commande a déjà été traitée. Rechargez la page.';
+            }
+
+            $this->commandes->enregistrerHistoriqueStatut(
+                $commandeId,
+                $ancienStatut,
+                $nouveauStatut,
+                $clientId
+            );
+
+            $pdo->commit();
+
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log(
+                'Historique annulation commande : ' . $exception->getMessage()
+            );
+
+            return 'Une erreur est survenue lors de l\'annulation de la commande.';
         }
 
         AuditService::log('COMMANDE_ANNULATION_CLIENT', 'commande', $commandeId, [
@@ -277,7 +322,6 @@ final class CommandeService
 
         return null;
     }
-
     /**
      * @return array<int, float>
      */
