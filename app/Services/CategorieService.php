@@ -20,9 +20,14 @@ final class CategorieService
     }
 
     /** @return array<int, Categorie> */
-    public function lister(array $filtres, int $limite, int $offset): array
-    {
-        return $this->categories->paginer($filtres, $limite, $offset);
+    public function lister(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->categories->paginer($filtres, $tri, $direction, $limite, $offset);
     }
 
     public function trouver(int $id): ?Categorie

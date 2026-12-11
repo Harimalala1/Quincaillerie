@@ -20,9 +20,14 @@ final class FournisseurService
     }
 
     /** @return array<int, Fournisseur> */
-    public function lister(array $filtres, int $limite, int $offset): array
-    {
-        return $this->fournisseurs->paginer($filtres, $limite, $offset);
+    public function lister(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->fournisseurs->paginer($filtres, $tri, $direction, $limite, $offset);
     }
 
     public function trouver(int $id): ?Fournisseur

@@ -2,6 +2,8 @@
 /** @var array<int, App\Models\MouvementStock> $mouvements */
 /** @var App\Core\Paginator $paginator */
 /** @var array<string, string> $filtres */
+/** @var string $tri */
+/** @var string $direction */
 /** @var array<int, App\Models\Produit> $produits */
 /** @var array<int, array{id: int, nom: string}> $categories */
 /** @var array<int, array{id: int, nom: string}> $fournisseurs */
@@ -135,13 +137,13 @@ $badgeType = static function (string $type): string {
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Produit</th>
-                        <th>Type</th>
-                        <th class="text-end">Quantité</th>
+                        <?= tri_entete('date_mouvement', 'Date', $tri, $direction) ?>
+                        <?= tri_entete('produit', 'Produit', $tri, $direction) ?>
+                        <?= tri_entete('type', 'Type', $tri, $direction) ?>
+                        <?= tri_entete('quantite', 'Quantité', $tri, $direction, 'text-end') ?>
                         <th>Motif</th>
                         <th>Document</th>
-                        <th>Opérateur</th>
+                        <?= tri_entete('utilisateur', 'Opérateur', $tri, $direction) ?>
                         <th class="table-actions"></th>
                     </tr>
                 </thead>

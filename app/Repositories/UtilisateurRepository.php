@@ -9,6 +9,16 @@ use PDO;
 
 final class UtilisateurRepository
 {
+    /** Colonnes autorisées pour le tri (liste blanche). */
+    public const COLONNES_TRI = [
+        'nom' => 'nom',
+        'email' => 'email',
+        'telephone' => 'telephone',
+        'role' => 'role',
+        'actif' => 'actif',
+        'date_creation' => 'date_creation',
+    ];
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -17,15 +27,23 @@ final class UtilisateurRepository
      * @param array{q?: string, role?: string, actif?: string} $filtres
      * @return array<int, Utilisateur>
      */
-    public function paginer(array $filtres, int $limite, int $offset): array
-    {
+    public function paginer(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhere($filtres);
+
+        $colonne = self::COLONNES_TRI[$tri] ?? self::COLONNES_TRI['nom'];
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
         $requete = $this->pdo->prepare("
             SELECT *
             FROM utilisateurs
             {$where}
-            ORDER BY nom ASC, id ASC
+            ORDER BY {$colonne} {$sens}, id ASC
             LIMIT :limite OFFSET :offset
         ");
 

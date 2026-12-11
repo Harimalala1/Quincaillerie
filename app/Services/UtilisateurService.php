@@ -23,9 +23,14 @@ final class UtilisateurService
     /**
      * @return array<int, Utilisateur>
      */
-    public function lister(array $filtres, int $limite, int $offset): array
-    {
-        return $this->utilisateurs->paginer($filtres, $limite, $offset);
+    public function lister(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->utilisateurs->paginer($filtres, $tri, $direction, $limite, $offset);
     }
 
     public function trouver(int $id): ?Utilisateur

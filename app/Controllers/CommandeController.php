@@ -26,6 +26,9 @@ final class CommandeController extends Controller
         $filtres = ['statut' => (string) $this->query('statut', '')];
         $clientId = (int) Auth::id();
 
+        $tri = (string) $this->query('tri', 'date_creation');
+        $direction = strtoupper((string) $this->query('direction', 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+
         $total = $this->service->compterClient($clientId, $filtres);
         $paginator = Paginator::fromRequest($total, 15);
 
@@ -34,11 +37,15 @@ final class CommandeController extends Controller
             'commandes' => $this->service->listerClient(
                 $clientId,
                 $filtres,
+                $tri,
+                $direction,
                 $paginator->parPage(),
                 $paginator->offset()
             ),
             'paginator' => $paginator,
             'filtres' => $filtres,
+            'tri' => $tri,
+            'direction' => $direction,
         ]);
     }
 

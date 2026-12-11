@@ -23,14 +23,25 @@ final class FournisseurController extends Controller
             'actif' => (string) $this->query('actif', ''),
         ];
 
+        $tri = (string) $this->query('tri', 'nom');
+        $direction = strtoupper((string) $this->query('direction', 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
+
         $total = $this->service->compter($filtres);
         $paginator = Paginator::fromRequest($total, 15);
 
         $this->render('fournisseurs/index', [
             'title' => 'Fournisseurs',
-            'fournisseurs' => $this->service->lister($filtres, $paginator->parPage(), $paginator->offset()),
+            'fournisseurs' => $this->service->lister(
+                $filtres,
+                $tri,
+                $direction,
+                $paginator->parPage(),
+                $paginator->offset()
+            ),
             'paginator' => $paginator,
             'filtres' => $filtres,
+            'tri' => $tri,
+            'direction' => $direction,
         ]);
     }
 

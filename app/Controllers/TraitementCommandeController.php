@@ -27,14 +27,25 @@ final class TraitementCommandeController extends Controller
             'date_fin' => (string) $this->query('date_fin', ''),
         ];
 
+        $tri = (string) $this->query('tri', '');
+        $direction = strtoupper((string) $this->query('direction', 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
+
         $total = $this->service->compter($filtres);
         $paginator = Paginator::fromRequest($total, 15);
 
         $this->render('traitement_commandes/index', [
             'title' => 'Commandes à traiter',
-            'commandes' => $this->service->lister($filtres, $paginator->parPage(), $paginator->offset()),
+            'commandes' => $this->service->lister(
+                $filtres,
+                $tri,
+                $direction,
+                $paginator->parPage(),
+                $paginator->offset()
+            ),
             'paginator' => $paginator,
             'filtres' => $filtres,
+            'tri' => $tri,
+            'direction' => $direction,
             'clients' => $this->service->clientsFiltre(),
         ]);
     }

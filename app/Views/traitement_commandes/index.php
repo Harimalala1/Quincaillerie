@@ -2,6 +2,8 @@
 /** @var array<int, App\Models\Commande> $commandes */
 /** @var App\Core\Paginator $paginator */
 /** @var array<string, string> $filtres */
+/** @var string $tri */
+/** @var string $direction */
 /** @var array<int, array{id: int, nom: string}> $clients */
 ?>
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
@@ -77,12 +79,12 @@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Référence</th>
-                        <th>Client</th>
-                        <th>Date</th>
-                        <th class="text-center">Articles</th>
-                        <th class="text-end">Total</th>
-                        <th>Statut</th>
+                        <?= tri_entete('reference', 'Référence', $tri, $direction) ?>
+                        <?= tri_entete('client', 'Client', $tri, $direction) ?>
+                        <?= tri_entete('date_creation', 'Date', $tri, $direction) ?>
+                        <?= tri_entete('articles', 'Articles', $tri, $direction, 'text-center') ?>
+                        <?= tri_entete('total', 'Total', $tri, $direction, 'text-end') ?>
+                        <?= tri_entete('statut', 'Statut', $tri, $direction) ?>
                         <th>Traitée par</th>
                         <th class="table-actions">Actions</th>
                     </tr>

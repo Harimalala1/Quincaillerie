@@ -9,6 +9,16 @@ use PDO;
 
 final class FournisseurRepository
 {
+    /** Colonnes autorisées pour le tri (liste blanche). */
+    public const COLONNES_TRI = [
+        'nom' => 'f.nom',
+        'telephone' => 'f.telephone',
+        'email' => 'f.email',
+        'nombre_produits' => 'nombre_produits',
+        'actif' => 'f.actif',
+        'date_modification' => 'f.date_modification',
+    ];
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -17,9 +27,17 @@ final class FournisseurRepository
      * @param array{q?: string, actif?: string} $filtres
      * @return array<int, Fournisseur>
      */
-    public function paginer(array $filtres, int $limite, int $offset): array
-    {
+    public function paginer(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhere($filtres);
+
+        $colonne = self::COLONNES_TRI[$tri] ?? self::COLONNES_TRI['nom'];
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
         $requete = $this->pdo->prepare("
             SELECT f.*,
@@ -31,7 +49,7 @@ final class FournisseurRepository
                    ) AS nombre_produits
             FROM fournisseurs f
             {$where}
-            ORDER BY f.nom ASC
+            ORDER BY {$colonne} {$sens}, f.id ASC
             LIMIT :limite OFFSET :offset
         ");
 

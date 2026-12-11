@@ -26,9 +26,14 @@ final class TraitementCommandeService
     }
 
     /** @return array<int, Commande> */
-    public function lister(array $filtres, int $limite, int $offset): array
-    {
-        return $this->commandes->paginerStaff($filtres, $limite, $offset);
+    public function lister(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->commandes->paginerStaff($filtres, $tri, $direction, $limite, $offset);
     }
 
     /** @return array<int, array{id: int, nom: string}> */

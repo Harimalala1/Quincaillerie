@@ -10,6 +10,25 @@ use PDO;
 
 final class CommandeRepository
 {
+    /** Colonnes autorisées pour le tri de la liste client. */
+    public const COLONNES_TRI_CLIENT = [
+        'reference' => 'c.reference',
+        'date_creation' => 'c.date_creation',
+        'statut' => 'c.statut',
+        'total' => 'montant_total',
+        'articles' => 'nombre_lignes',
+    ];
+
+    /** Colonnes autorisées pour le tri de la liste staff. */
+    public const COLONNES_TRI_STAFF = [
+        'reference' => 'c.reference',
+        'client' => 'u.nom',
+        'date_creation' => 'c.date_creation',
+        'statut' => 'c.statut',
+        'total' => 'montant_total',
+        'articles' => 'nombre_lignes',
+    ];
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -122,9 +141,18 @@ final class CommandeRepository
      * @param array{statut?: string} $filtres
      * @return array<int, Commande>
      */
-    public function paginerClient(int $clientId, array $filtres, int $limite, int $offset): array
-    {
+    public function paginerClient(
+        int $clientId,
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhere($filtres, $clientId);
+
+        $colonne = self::COLONNES_TRI_CLIENT[$tri] ?? self::COLONNES_TRI_CLIENT['date_creation'];
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
         $requete = $this->pdo->prepare("
             SELECT c.*,
@@ -139,7 +167,7 @@ final class CommandeRepository
             LEFT JOIN utilisateurs t ON t.id = c.traitee_par
             LEFT JOIN vue_total_commandes v ON v.commande_id = c.id
             {$where}
-            ORDER BY c.date_creation DESC, c.id DESC
+            ORDER BY {$colonne} {$sens}, c.id DESC
             LIMIT :limite OFFSET :offset
         ");
 
@@ -232,9 +260,30 @@ final class CommandeRepository
      *              date_debut?: string, date_fin?: string} $filtres
      * @return array<int, Commande>
      */
-    public function paginerStaff(array $filtres, int $limite, int $offset): array
-    {
+    public function paginerStaff(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhereStaff($filtres);
+
+        $colonne = self::COLONNES_TRI_STAFF[$tri] ?? null;
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
+
+        // Sans tri explicite : commandes à traiter d'abord, puis les plus récentes.
+        $ordre = $colonne !== null
+            ? "{$colonne} {$sens}, c.id DESC"
+            : "CASE c.statut
+                    WHEN 'en_attente' THEN 1
+                    WHEN 'confirmee' THEN 2
+                    WHEN 'brouillon' THEN 3
+                    WHEN 'livree' THEN 4
+                    ELSE 5
+                END,
+                c.date_creation DESC,
+                c.id DESC";
 
         $requete = $this->pdo->prepare("
             SELECT c.*,
@@ -249,16 +298,7 @@ final class CommandeRepository
             LEFT JOIN utilisateurs t ON t.id = c.traitee_par
             LEFT JOIN vue_total_commandes v ON v.commande_id = c.id
             {$where}
-            ORDER BY
-                CASE c.statut
-                    WHEN 'en_attente' THEN 1
-                    WHEN 'confirmee' THEN 2
-                    WHEN 'brouillon' THEN 3
-                    WHEN 'livree' THEN 4
-                    ELSE 5
-                END,
-                c.date_creation DESC,
-                c.id DESC
+            ORDER BY {$ordre}
             LIMIT :limite OFFSET :offset
         ");
 

@@ -68,6 +68,7 @@ $staff = auth_user()?->estStaff() ?? false;
                 <select class="form-select" id="tri" name="tri">
                     <option value="nom" <?= $tri === 'nom' ? 'selected' : '' ?>>Nom</option>
                     <option value="reference" <?= $tri === 'reference' ? 'selected' : '' ?>>Référence</option>
+                    <option value="categorie" <?= $tri === 'categorie' ? 'selected' : '' ?>>Catégorie</option>
                     <option value="prix_vente" <?= $tri === 'prix_vente' ? 'selected' : '' ?>>Prix de vente</option>
                     <option value="quantite" <?= $tri === 'quantite' ? 'selected' : '' ?>>Quantité</option>
                     <option value="date_creation" <?= $tri === 'date_creation' ? 'selected' : '' ?>>Date de création</option>
@@ -112,11 +113,11 @@ $staff = auth_user()?->estStaff() ?? false;
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Référence</th>
-                        <th>Produit</th>
-                        <th>Catégorie</th>
-                        <th class="text-end">Prix de vente</th>
-                        <th class="text-center">Stock</th>
+                        <?= tri_entete('reference', 'Référence', $tri, $direction) ?>
+                        <?= tri_entete('nom', 'Produit', $tri, $direction) ?>
+                        <?= tri_entete('categorie', 'Catégorie', $tri, $direction) ?>
+                        <?= tri_entete('prix_vente', 'Prix de vente', $tri, $direction, 'text-end') ?>
+                        <?= tri_entete('quantite', 'Stock', $tri, $direction, 'text-center') ?>
                         <th>État</th>
                         <?php if ($staff): ?>
                             <th>Statut</th>

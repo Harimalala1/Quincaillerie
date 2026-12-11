@@ -10,6 +10,15 @@ use PDO;
 
 final class MouvementStockRepository
 {
+    /** Colonnes autorisées pour le tri (liste blanche). */
+    public const COLONNES_TRI = [
+        'date_mouvement' => 'm.date_mouvement',
+        'produit' => 'p.nom',
+        'type' => 'm.type_mouvement',
+        'quantite' => 'm.quantite',
+        'utilisateur' => 'u.nom',
+    ];
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -20,9 +29,17 @@ final class MouvementStockRepository
      *              date_debut?: string, date_fin?: string} $filtres
      * @return array<int, MouvementStock>
      */
-    public function paginer(array $filtres, int $limite, int $offset): array
-    {
+    public function paginer(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhere($filtres);
+
+        $colonne = self::COLONNES_TRI[$tri] ?? self::COLONNES_TRI['date_mouvement'];
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
         $requete = $this->pdo->prepare("
             SELECT m.*,
@@ -40,7 +57,7 @@ final class MouvementStockRepository
             INNER JOIN utilisateurs u ON u.id = m.utilisateur_id
             LEFT JOIN commandes cmd ON cmd.id = m.commande_id
             {$where}
-            ORDER BY m.date_mouvement DESC, m.id DESC
+            ORDER BY {$colonne} {$sens}, m.id DESC
             LIMIT :limite OFFSET :offset
         ");
 

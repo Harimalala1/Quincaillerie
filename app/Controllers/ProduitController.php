@@ -18,7 +18,7 @@ use App\Repositories\FournisseurRepository;
 
 final class ProduitController extends Controller
 {
-    private const TRIS = ['nom', 'reference', 'prix_vente', 'quantite', 'date_creation'];
+    private const TRIS = ['nom', 'reference', 'categorie', 'prix_vente', 'quantite', 'date_creation'];
 
     public function __construct(
         private readonly ProduitService $service,

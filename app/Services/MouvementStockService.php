@@ -28,9 +28,14 @@ final class MouvementStockService
     }
 
     /** @return array<int, MouvementStock> */
-    public function lister(array $filtres, int $limite, int $offset): array
-    {
-        return $this->mouvements->paginer($filtres, $limite, $offset);
+    public function lister(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->mouvements->paginer($filtres, $tri, $direction, $limite, $offset);
     }
 
     public function trouver(int $id): ?MouvementStock

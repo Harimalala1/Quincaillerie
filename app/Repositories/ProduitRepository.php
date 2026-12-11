@@ -9,9 +9,11 @@ use PDO;
 
 final class ProduitRepository
 {
-    private const COLONNES_TRI = [
+    /** Colonnes autorisées pour le tri (liste blanche). */
+    public const COLONNES_TRI = [
         'nom' => 'p.nom',
         'reference' => 'p.reference',
+        'categorie' => 'c.nom',
         'prix_vente' => 'p.prix_vente',
         'quantite' => 'quantite_disponible',
         'date_creation' => 'p.date_creation',

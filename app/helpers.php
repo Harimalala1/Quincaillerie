@@ -134,6 +134,40 @@ function badge_role(string $role): string
 }
 
 /**
+ * En-tête de colonne triable.
+ *
+ * Le clic renvoie la page avec les mêmes filtres, la colonne choisie et le
+ * sens inverse si la colonne est déjà active. Le tri est fait par le serveur.
+ */
+function tri_entete(string $cle, string $libelle, string $triCourant, string $direction, string $classe = ''): string
+{
+    $actif = $cle === $triCourant;
+    $sensCourant = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
+    $sens = $actif && $sensCourant === 'ASC' ? 'DESC' : 'ASC';
+
+    $query = array_filter(
+        $_GET,
+        static fn ($valeur): bool => $valeur !== '' && $valeur !== null
+    );
+    unset($query['page']);
+    $query['tri'] = $cle;
+    $query['direction'] = $sens;
+
+    $chemin = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    $url = (is_string($chemin) && $chemin !== '' ? $chemin : '/') . '?' . http_build_query($query);
+
+    $icone = $actif
+        ? ($sensCourant === 'DESC' ? 'bi-sort-down' : 'bi-sort-up')
+        : 'bi-arrow-down-up';
+
+    $aria = $actif ? ($sensCourant === 'DESC' ? 'descending' : 'ascending') : 'none';
+
+    return '<th class="' . e($classe) . '" aria-sort="' . $aria . '">'
+        . '<a class="app-tri' . ($actif ? ' app-tri-actif' : '') . '" href="' . e($url) . '">'
+        . e($libelle) . ' <i class="bi ' . $icone . '" aria-hidden="true"></i></a></th>';
+}
+
+/**
  * Badge actif / inactif.
  */
 function badge_actif(bool|int $actif): string

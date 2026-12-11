@@ -2,6 +2,8 @@
 /** @var array<int, App\Models\Categorie> $categories */
 /** @var App\Core\Paginator $paginator */
 /** @var array{q: string, actif: string} $filtres */
+/** @var string $tri */
+/** @var string $direction */
 ?>
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
     <div>
@@ -52,11 +54,11 @@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Nom</th>
+                        <?= tri_entete('nom', 'Nom', $tri, $direction) ?>
                         <th>Description</th>
-                        <th class="text-center">Produits actifs</th>
-                        <th>Statut</th>
-                        <th>Modifiée le</th>
+                        <?= tri_entete('nombre_produits', 'Produits actifs', $tri, $direction, 'text-center') ?>
+                        <?= tri_entete('actif', 'Statut', $tri, $direction) ?>
+                        <?= tri_entete('date_modification', 'Modifiée le', $tri, $direction) ?>
                         <th class="table-actions">Actions</th>
                     </tr>
                 </thead>

@@ -224,9 +224,15 @@ final class CommandeService
     }
 
     /** @return array<int, Commande> */
-    public function listerClient(int $clientId, array $filtres, int $limite, int $offset): array
-    {
-        return $this->commandes->paginerClient($clientId, $filtres, $limite, $offset);
+    public function listerClient(
+        int $clientId,
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
+        return $this->commandes->paginerClient($clientId, $filtres, $tri, $direction, $limite, $offset);
     }
 
     /**

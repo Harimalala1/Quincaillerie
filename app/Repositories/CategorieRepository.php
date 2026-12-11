@@ -9,6 +9,14 @@ use PDO;
 
 final class CategorieRepository
 {
+    /** Colonnes autorisées pour le tri (liste blanche). */
+    public const COLONNES_TRI = [
+        'nom' => 'c.nom',
+        'nombre_produits' => 'nombre_produits',
+        'actif' => 'c.actif',
+        'date_modification' => 'c.date_modification',
+    ];
+
     public function __construct(private readonly PDO $pdo)
     {
     }
@@ -17,9 +25,17 @@ final class CategorieRepository
      * @param array{q?: string, actif?: string} $filtres
      * @return array<int, Categorie>
      */
-    public function paginer(array $filtres, int $limite, int $offset): array
-    {
+    public function paginer(
+        array $filtres,
+        string $tri,
+        string $direction,
+        int $limite,
+        int $offset
+    ): array {
         [$where, $params] = $this->construireWhere($filtres);
+
+        $colonne = self::COLONNES_TRI[$tri] ?? self::COLONNES_TRI['nom'];
+        $sens = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
         $requete = $this->pdo->prepare("
             SELECT c.*,
@@ -31,7 +47,7 @@ final class CategorieRepository
                    ) AS nombre_produits
             FROM categories c
             {$where}
-            ORDER BY c.nom ASC
+            ORDER BY {$colonne} {$sens}, c.id ASC
             LIMIT :limite OFFSET :offset
         ");
 

@@ -29,12 +29,23 @@ final class MouvementStockController extends Controller
             'date_fin' => (string) $this->query('date_fin', ''),
         ];
 
+        $tri = (string) $this->query('tri', 'date_mouvement');
+        $direction = strtoupper((string) $this->query('direction', 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+
         $total = $this->service->compter($filtres);
         $paginator = Paginator::fromRequest($total, 20);
 
         $this->render('mouvements/index', [
             'title' => 'Mouvements de stock',
-            'mouvements' => $this->service->lister($filtres, $paginator->parPage(), $paginator->offset()),
+            'mouvements' => $this->service->lister(
+                $filtres,
+                $tri,
+                $direction,
+                $paginator->parPage(),
+                $paginator->offset()
+            ),
+            'tri' => $tri,
+            'direction' => $direction,
             'paginator' => $paginator,
             'filtres' => $filtres,
             'produits' => $this->service->produitsActifs(),

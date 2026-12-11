@@ -39,9 +39,3 @@ $errors = form_errors();
         <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
     </button>
 </form>
-
-<p class="text-center text-muted small mt-4 mb-0">
-    Admin: 'admin@gmail.com' / 'Admin@2026' <br>
-    Gestionnaire: 'gestion@gmail.com' / 'Gestion@2026' <br>
-    Client: 'client@gmail.com' / 'Client@2026'
-</p>
