@@ -47,7 +47,17 @@ final class CategorieController extends Controller
 
     public function create(): void
     {
-        $this->render('categories/create', ['title' => 'Nouvelle catégorie']);
+        // $this->render('categories/create', ['title' => 'Nouvelle catégorie']);
+
+        $this->render('categories/create', [
+            'title' => 'Nouvelle catégorie',
+            'breadcrumbs' => [
+                ['label' => 'Accueil', 'url' => '/'],
+                ['label' => 'Catégories', 'url' => '/categories'],
+                ['label' => 'Nouvelle catégorie'],
+            ],
+        ]);
+
     }
 
     public function store(): void
@@ -81,10 +91,17 @@ final class CategorieController extends Controller
             Http::abort(404, 'Catégorie introuvable.');
         }
 
+
         $this->render('categories/edit', [
             'title' => 'Modifier une catégorie',
             'categorie' => $categorie,
+            'breadcrumbs' => [
+                ['label' => 'Accueil', 'url' => '/'],
+                ['label' => 'Catégories', 'url' => '/categories'],
+                ['label' => 'Modifier : ' . $categorie->nom],
+            ],
         ]);
+
     }
 
     public function update(string $id): void

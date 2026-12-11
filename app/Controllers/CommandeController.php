@@ -154,11 +154,18 @@ final class CommandeController extends Controller
             Http::abort(404, 'Commande introuvable.');
         }
 
+
         $this->render('commandes/show', [
             'title' => 'Commande ' . $detail['commande']->reference,
             'commande' => $detail['commande'],
             'lignes' => $detail['lignes'],
+            'breadcrumbs' => [
+                ['label' => 'Accueil', 'url' => '/'],
+                ['label' => 'Mes commandes', 'url' => '/commandes'],
+                ['label' => $detail['commande']->reference],
+            ],
         ]);
+
     }
 
     public function annuler(string $id): void

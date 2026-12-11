@@ -115,10 +115,15 @@ $estActif = static function (string $route) use ($chemin): string {
         <?php endif; ?>
     </header>
 
+
     <main class="app-content container-fluid py-4">
         <?php require __DIR__ . '/../partials/flash.php'; ?>
+
+        <?php require __DIR__ . '/../partials/breadcrumb.php'; ?>
+
         <?= $content ?>
     </main>
+
 </div>
 
 </body>
