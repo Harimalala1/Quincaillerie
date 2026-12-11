@@ -8,11 +8,32 @@ use App\Repositories\DashboardRepository;
 
 final class DashboardService
 {
-    public function __construct(private readonly DashboardRepository $repository) {}
+    public function __construct(
+        private readonly DashboardRepository $repository
+    ) {
+    }
 
-    /** @return array<string, mixed> */
-    public function donnees(): array
+    /**
+     * @return array<string, mixed>
+     */
+    public function donnees(string $periode = 'mois'): array
     {
-        return ['statistiques' => $this->repository->statistiques(), 'alertes' => $this->repository->alertesStock(), 'mouvements' => $this->repository->mouvementsRecents()];
+        $periodesAutorisees = [
+            'jour',
+            'semaine',
+            'mois',
+            'annee',
+        ];
+
+        if (!in_array($periode, $periodesAutorisees, true)) {
+            $periode = 'mois';
+        }
+
+        return [
+            'statistiques' => $this->repository->statistiques($periode),
+            'alertes' => $this->repository->alertesStock(),
+            'mouvements' => $this->repository->mouvementsRecents(),
+            'periode' => $periode,
+        ];
     }
 }
