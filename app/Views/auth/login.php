@@ -43,3 +43,7 @@ $errors = form_errors();
 <div class="text-center mt-3">
     <a href="/mot-de-passe-oublie" class="small">Mot de passe oublié ?</a>
 </div>
+
+<div class="text-center mt-2">
+    <a href="/inscription" class="small">Créer un compte</a>
+</div>

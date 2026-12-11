@@ -13,6 +13,11 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Services\AuthService;
 
+use App\Controllers\InscriptionController;
+use App\Controllers\VerificationEmailController;
+use App\Repositories\VerificationEmailRepository;
+use App\Services\VerificationEmailService;
+
 use App\Controllers\UtilisateurController;
 use App\Middleware\AdminMiddleware;
 use App\Repositories\UtilisateurRepository;
@@ -51,7 +56,7 @@ use App\Services\CorbeilleService;
 $auth = new AuthController(new AuthService());
 $pdo = Database::connection();
 $audit = new AuditController(new AuditJournalService(new AuditRepository($pdo)));
-$compte = new CompteController();
+$compte = new CompteController(new VerificationEmailRepository($pdo));
 $corbeille = new CorbeilleController(
     new CorbeilleService(new CorbeilleRepository($pdo))
 );
@@ -72,6 +77,24 @@ $motDePasseOublie = new MotDePasseOublieController(
 \Flight::route('POST /mot-de-passe-oublie', [$motDePasseOublie, 'demander'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('GET /mot-de-passe-oublie/@jeton', [$motDePasseOublie, 'showReinitialisation'])->addMiddleware(GuestMiddleware::class);
 \Flight::route('POST /mot-de-passe-oublie/@jeton', [$motDePasseOublie, 'reinitialiser'])->addMiddleware(GuestMiddleware::class);
+
+// Vérification de l'adresse e-mail : inscription, renvoi et confirmation.
+$verificationsEmail = new VerificationEmailService(
+    new VerificationEmailRepository($pdo),
+    new MailService()
+);
+$verificationEmail = new VerificationEmailController($verificationsEmail);
+$inscription = new InscriptionController(
+    new UtilisateurService(new UtilisateurRepository($pdo)),
+    $verificationsEmail
+);
+
+\Flight::route('GET /inscription', [$inscription, 'show'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('POST /inscription', [$inscription, 'store'])->addMiddleware(GuestMiddleware::class);
+\Flight::route('GET /verification-email/@jeton', [$verificationEmail, 'confirmer']);
+\Flight::route('GET /verifier-email', [$verificationEmail, 'show'])->addMiddleware(AuthMiddleware::class);
+\Flight::route('POST /verifier-email/renvoyer', [$verificationEmail, 'renvoyer'])->addMiddleware(AuthMiddleware::class);
+\Flight::route('POST /profil/email', [$verificationEmail, 'changerAdresse'])->addMiddleware(AuthMiddleware::class);
 \Flight::route('GET /journal', [$audit, 'index'])->addMiddleware(AdminMiddleware::class);
 \Flight::route('GET /profil', [$compte, 'profil'])->addMiddleware(AuthMiddleware::class);
 \Flight::route('GET /parametres', [$compte, 'parametres'])->addMiddleware(AuthMiddleware::class);

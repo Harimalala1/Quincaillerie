@@ -38,11 +38,16 @@ final class UtilisateurService
         return $this->utilisateurs->trouverParId($id);
     }
 
+    public function trouverParEmail(string $email): ?Utilisateur
+    {
+        return $this->utilisateurs->trouverParEmail($email);
+    }
+
     /**
      * @param array<string, mixed> $donnees
      * @return array<string, string> erreurs (vide si succès)
      */
-    public function creer(array $donnees): array
+    public function creer(array $donnees, bool $emailVerifie = true): array
     {
         $donnees = $this->normaliser($donnees);
 
@@ -79,6 +84,12 @@ final class UtilisateurService
             'role' => $donnees['role'],
             'actif' => isset($donnees['actif']) && (string) $donnees['actif'] === '1' ? 1 : 0,
         ]);
+
+        // Un compte créé par un administrateur est considéré comme vérifié.
+        // L'inscription publique passe emailVerifie = false et envoie un lien.
+        if ($emailVerifie) {
+            $this->utilisateurs->marquerEmailVerifie($id);
+        }
 
         AuditService::log('UTILISATEUR_CREATION', 'utilisateur', $id, [
             'email' => $donnees['email'],
@@ -145,6 +156,8 @@ final class UtilisateurService
             return $erreurs;
         }
 
+        $emailChange = mb_strtolower((string) $utilisateur->email) !== $donnees['email'];
+
         $this->utilisateurs->modifier($id, [
             'nom' => $donnees['nom'],
             'email' => $donnees['email'],
@@ -153,6 +166,12 @@ final class UtilisateurService
             'role' => $donnees['role'],
             'actif' => $actifDemande ? 1 : 0,
         ]);
+
+        // Une adresse modifiée par un administrateur doit être vérifiée
+        // par son titulaire avant de retrouver l'accès complet.
+        if ($emailChange) {
+            $this->utilisateurs->reinitialiserVerification($id);
+        }
 
         AuditService::log('UTILISATEUR_MODIFICATION', 'utilisateur', $id, [
             'email' => $donnees['email'],

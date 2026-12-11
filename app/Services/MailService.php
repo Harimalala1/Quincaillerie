@@ -7,6 +7,7 @@ namespace App\Services;
 /**
  * Envoi simulé des messages : chaque message est écrit dans
  * storage/logs/mails.log. Aucun serveur SMTP n'est utilisé.
+ * Les liens de mot de passe oublié et de vérification d'adresse passent ici.
  */
 final class MailService
 {
@@ -21,6 +22,32 @@ final class MailService
             . "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n";
 
         $this->ecrire($email, 'Réinitialisation de votre mot de passe', $corps);
+    }
+
+    public function envoyerVerificationEmail(
+        string $email,
+        string $nom,
+        string $jeton,
+        bool $changement = false
+    ): void {
+        $lien = $this->urlBase() . '/verification-email/' . $jeton;
+
+        $intro = $changement
+            ? "Vous avez demandé à remplacer l'adresse e-mail de votre compte SoaBat.\n"
+                . "Votre ancienne adresse reste active jusqu'à la confirmation de la nouvelle."
+            : "Bienvenue sur SoaBat. Confirmez votre adresse e-mail pour activer toutes les pages de votre compte.";
+
+        $corps = "Bonjour " . trim($nom) . ",\n\n"
+            . $intro . "\n\n"
+            . "Ce lien est valable 24 heures et ne peut servir qu'une seule fois :\n\n"
+            . $lien . "\n\n"
+            . "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre adresse ne change pas.\n";
+
+        $this->ecrire(
+            $email,
+            $changement ? 'Confirmez votre nouvelle adresse e-mail' : 'Vérifiez votre adresse e-mail',
+            $corps
+        );
     }
 
     private function ecrire(string $destinataire, string $sujet, string $corps): void

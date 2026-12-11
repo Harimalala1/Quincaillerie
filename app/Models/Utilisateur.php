@@ -16,6 +16,7 @@ final class Utilisateur
         public readonly bool $actif,
         public readonly string $dateCreation,
         public readonly string $dateModification,
+        public readonly ?string $emailVerifieLe = null,
     ) {
     }
 
@@ -31,7 +32,13 @@ final class Utilisateur
             (int) $row['actif'] === 1,
             (string) $row['date_creation'],
             (string) $row['date_modification'],
+            isset($row['email_verified_at']) ? (string) $row['email_verified_at'] : null,
         );
+    }
+
+    public function estEmailVerifie(): bool
+    {
+        return $this->emailVerifieLe !== null;
     }
 
     public function estAdmin(): bool

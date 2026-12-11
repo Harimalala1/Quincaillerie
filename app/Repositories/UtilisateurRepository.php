@@ -83,6 +83,27 @@ final class UtilisateurRepository
         return $ligne === false ? null : Utilisateur::fromRow($ligne);
     }
 
+    public function trouverParEmail(string $email): ?Utilisateur
+    {
+        $requete = $this->pdo->prepare('SELECT * FROM utilisateurs WHERE email = :email LIMIT 1');
+        $requete->execute(['email' => trim($email)]);
+        $ligne = $requete->fetch();
+
+        return $ligne === false ? null : Utilisateur::fromRow($ligne);
+    }
+
+    public function marquerEmailVerifie(int $id): void
+    {
+        $this->pdo->prepare("UPDATE utilisateurs SET email_verified_at = datetime('now') WHERE id = :id")
+            ->execute(['id' => $id]);
+    }
+
+    public function reinitialiserVerification(int $id): void
+    {
+        $this->pdo->prepare('UPDATE utilisateurs SET email_verified_at = NULL WHERE id = :id')
+            ->execute(['id' => $id]);
+    }
+
     public function emailExiste(string $email, ?int $exclureId = null): bool
     {
         $sql = 'SELECT COUNT(*) FROM utilisateurs WHERE email = :email';
