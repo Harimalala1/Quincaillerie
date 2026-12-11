@@ -5,13 +5,17 @@ $nom = (string) old('nom', $categorie->nom);
 $description = (string) old('description', $categorie->description ?? '');
 $actif = (string) old('actif', $categorie->actif ? '1' : '0');
 ?>
-<div class="d-flex justify-content-between align-items-center mb-3">
+<!-- <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">Modifier « <?= e($categorie->nom) ?> »</h2>
     <a href="/categories" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i>Retour
     </a>
+</div> -->
+<div class="mb-3">
+    <h2 class="h4 mb-0">
+        Modifier « <?= e($categorie->nom) ?> »
+    </h2>
 </div>
-
 <?php if (isset($errors['general'])): ?>
     <div class="alert alert-danger"><?= e($errors['general']) ?></div>
 <?php endif; ?>

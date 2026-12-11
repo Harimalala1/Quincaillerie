@@ -10,9 +10,9 @@
             · créée le <?= e(substr($commande->dateCreation, 0, 16)) ?>
         </p>
     </div>
-    <a href="/commandes" class="btn btn-outline-secondary">
+    <!-- <a href="/commandes" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i>Mes commandes
-    </a>
+    </a> -->
 </div>
 
 <div class="row g-3">

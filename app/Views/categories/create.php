@@ -2,13 +2,15 @@
 $errors = form_errors();
 $actif = (string) old('actif', '1');
 ?>
-<div class="d-flex justify-content-between align-items-center mb-3">
+<!-- <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">Nouvelle catégorie</h2>
     <a href="/categories" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i>Retour
     </a>
+</div> -->
+<div class="mb-3">
+    <h2 class="h4 mb-0">Nouvelle catégorie</h2>
 </div>
-
 <div class="card border-0 shadow-sm">
     <div class="card-body">
         <form method="post" action="/categories" data-once novalidate>
