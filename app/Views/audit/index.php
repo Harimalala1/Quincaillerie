@@ -12,7 +12,7 @@
 
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
-        <form class="row g-2 align-items-end" method="get">
+        <form class="row g-2 align-items-end" method="get" data-recherche-auto>
             <div class="col-md-4">
                 <label for="q" class="form-label">Utilisateur</label>
                 <input type="search" class="form-control" id="q" name="q"

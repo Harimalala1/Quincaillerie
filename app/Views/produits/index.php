@@ -22,7 +22,7 @@ $staff = auth_user()?->estStaff() ?? false;
 
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
-        <form method="get" action="/produits" class="row g-2 align-items-end">
+        <form method="get" action="/produits" class="row g-2 align-items-end" data-recherche-auto>
             <div class="col-12 col-lg-3">
                 <label for="q" class="form-label">Recherche</label>
                 <input type="search" class="form-control" id="q" name="q"

@@ -57,4 +57,71 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // 6. Recherche avec délai de déclenchement (400 ms).
+    const CLE_FOCUS = 'recherche-focus';
+
+    const memoriserFocus = (champ) => {
+        try {
+            window.sessionStorage.setItem(CLE_FOCUS, JSON.stringify({
+                id: champ.id,
+                debut: champ.selectionStart,
+                fin: champ.selectionEnd,
+            }));
+        } catch (erreur) {
+            // Le stockage peut être indisponible : la recherche reste utilisable.
+        }
+    };
+
+    try {
+        const memo = JSON.parse(window.sessionStorage.getItem(CLE_FOCUS) || 'null');
+        window.sessionStorage.removeItem(CLE_FOCUS);
+
+        if (memo) {
+            const champ = document.getElementById(memo.id);
+
+            if (champ && champ.type === 'search') {
+                champ.focus({ preventScroll: true });
+                champ.setSelectionRange(memo.debut, memo.fin);
+            }
+        }
+    } catch (erreur) {
+        // Rien à restaurer.
+    }
+
+    document.querySelectorAll('form[data-recherche-auto]').forEach((formulaire) => {
+        const champs = formulaire.querySelectorAll('input[type="search"]');
+        let minuteur = null;
+        let signatureEnvoyee = new URLSearchParams(new FormData(formulaire)).toString();
+
+        const envoyer = () => {
+            const signature = new URLSearchParams(new FormData(formulaire)).toString();
+
+            if (signature === signatureEnvoyee) {
+                return;
+            }
+
+            signatureEnvoyee = signature;
+
+            if (typeof formulaire.requestSubmit === 'function') {
+                formulaire.requestSubmit();
+            } else {
+                formulaire.submit();
+            }
+        };
+
+        champs.forEach((champ) => {
+            champ.addEventListener('input', () => {
+                window.clearTimeout(minuteur);
+                minuteur = window.setTimeout(() => {
+                    memoriserFocus(champ);
+                    envoyer();
+                }, 400);
+            });
+        });
+
+        formulaire.addEventListener('submit', () => {
+            window.clearTimeout(minuteur);
+        });
+    });
 });
