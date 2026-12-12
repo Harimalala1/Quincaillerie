@@ -75,7 +75,7 @@ $cartes = [
 
     <form method="GET" class="d-flex align-items-center gap-2">
         <label for="periode" class="form-label mb-0 text-muted">
-            Période :
+            Période:
         </label>
 
         <select
