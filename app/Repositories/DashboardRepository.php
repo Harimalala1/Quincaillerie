@@ -196,4 +196,48 @@ final class DashboardRepository
 
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    
+    /**
+     * Nombre total de commandes en retard.
+     */
+    public function nombreCommandesEnRetard(): int
+    {
+        $requete = $this->pdo->query("
+            SELECT COUNT(*)
+            FROM commandes
+            WHERE statut IN ('en_attente', 'confirmee')
+            AND datetime(date_creation) <= datetime('now', '-7 days')
+        ");
+
+        return (int) $requete->fetchColumn();
+    }
+
+    /**
+     * Liste des commandes en retard.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function commandesEnRetard(int $limite = 10): array
+    {
+        $requete = $this->pdo->prepare("
+            SELECT
+                id,
+                reference,
+                statut,
+                date_creation
+            FROM commandes
+            WHERE statut IN ('en_attente', 'confirmee')
+            AND datetime(date_creation) <= datetime('now', '-7 days')
+            ORDER BY datetime(date_creation) ASC
+            LIMIT :limite
+        ");
+
+        $requete->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $requete->execute();
+
+        return $requete->fetchAll(PDO::FETCH_ASSOC);
+    }
+        
+    
 }

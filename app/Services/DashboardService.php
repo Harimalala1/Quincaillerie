@@ -30,10 +30,23 @@ final class DashboardService
         }
 
         return [
+            
             'statistiques' => $this->repository->statistiques($periode),
+
+            // Produits en rupture ou en stock faible.
             'alertes' => $this->repository->alertesStock(),
+
+            // Commandes en retard depuis au moins 7 jours.
+            'commandes_en_retard' => $this->repository->commandesEnRetard(),
+
+            // Nombre total de commandes en retard.
+            'nombre_commandes_en_retard' =>
+                $this->repository->nombreCommandesEnRetard(),
+
             'mouvements' => $this->repository->mouvementsRecents(),
+
             'periode' => $periode,
         ];
+        
     }
 }
