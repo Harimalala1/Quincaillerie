@@ -25,6 +25,7 @@ final class TraitementCommandeController extends Controller
             'client' => (string) $this->query('client', ''),
             'date_debut' => (string) $this->query('date_debut', ''),
             'date_fin' => (string) $this->query('date_fin', ''),
+            'retard' => (string) $this->query('retard', ''),
         ];
 
         $tri = (string) $this->query('tri', '');

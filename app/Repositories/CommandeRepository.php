@@ -256,10 +256,19 @@ final class CommandeRepository
     }
 
     /**
-     * @param array{q?: string, statut?: string, client?: string,
-     *              date_debut?: string, date_fin?: string} $filtres
-     * @return array<int, Commande>
-     */
+ * Récupère les commandes du personnel avec pagination.
+ *
+ * @param array{
+ *     q?: string,
+ *     statut?: string,
+ *     client?: string,
+ *     date_debut?: string,
+ *     date_fin?: string,
+ *     retard?: string
+ * } $filtres
+ *
+ * @return array<int, Commande>
+ */
     public function paginerStaff(
         array $filtres,
         string $tri,
@@ -316,14 +325,22 @@ final class CommandeRepository
         );
     }
 
-    /**
-     * @param array{q?: string, statut?: string, client?: string,
-     *              date_debut?: string, date_fin?: string} $filtres
-     */
+   /**
+ * Compte les commandes correspondant aux filtres du personnel.
+ *
+ * @param array{
+ *     q?: string,
+ *     statut?: string,
+ *     client?: string,
+ *     date_debut?: string,
+ *     date_fin?: string,
+ *     retard?: string
+ * } $filtres
+ */
     public function compterStaff(array $filtres): int
     {
         [$where, $params] = $this->construireWhereStaff($filtres);
-
+    
         $requete = $this->pdo->prepare("
             SELECT COUNT(*)
             FROM commandes c
@@ -358,16 +375,34 @@ final class CommandeRepository
     }
 
     /**
-     * @param array{q?: string, statut?: string, client?: string,
-     *              date_debut?: string, date_fin?: string} $filtres
-     * @return array{0: string, 1: array<string, mixed>}
-     */
+ * Construit les conditions SQL pour filtrer les commandes du personnel.
+ *
+ * @param array{
+ *     q?: string,
+ *     statut?: string,
+ *     client?: string,
+ *     date_debut?: string,
+ *     date_fin?: string,
+ *     retard?: string
+ * } $filtres
+ *
+ * @return array{0: string, 1: array<string, mixed>}
+ */
     private function construireWhereStaff(array $filtres): array
     {
         $conditions = [];
         $params = [];
 
         $recherche = trim((string) ($filtres['q'] ?? ''));
+        $retard = (string) ($filtres['retard'] ?? '');
+
+        // Filtrer les commandes en retard de 7 jours ou plus.
+        if ($retard === '1') {
+            $conditions[] = "
+                c.statut IN ('en_attente', 'confirmee')
+                AND datetime(c.date_creation) <= datetime('now', '-7 days')
+            ";
+        }
 
         if ($recherche !== '') {
             $conditions[] = '(c.reference LIKE :q1 OR u.nom LIKE :q2)';
@@ -404,7 +439,9 @@ final class CommandeRepository
             $params['fin'] = $fin . ' 23:59:59';
         }
 
-        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        $where = $conditions === []
+            ? ''
+            : ' WHERE ' . implode(' AND ', $conditions);
 
         return [$where, $params];
     }
