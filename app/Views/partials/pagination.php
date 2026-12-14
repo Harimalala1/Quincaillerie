@@ -3,6 +3,11 @@
 if (!isset($paginator) || !$paginator instanceof \App\Core\Paginator || $paginator->dernierPage() <= 1) {
     return;
 }
+
+$pages = $paginator->pages();
+$premierePage = $pages[0];
+$dernierePageAffichee = $pages[count($pages) - 1];
+$dernierPage = $paginator->dernierPage();
 ?>
 <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 mt-3">
     <p class="text-muted small mb-0">
@@ -20,33 +25,32 @@ if (!isset($paginator) || !$paginator instanceof \App\Core\Paginator || $paginat
                 </a>
             </li>
 
-            <?php if ($paginator->pages()[0] > 1): ?>
+            <?php if ($premierePage > 1): ?>
                 <li class="page-item">
                     <a class="page-link" href="<?= e($paginator->url(1)) ?>">1</a>
                 </li>
-                <?php if ($paginator->pages()[0] > 2): ?>
+                <?php if ($premierePage > 2): ?>
                     <li class="page-item disabled"><span class="page-link">…</span></li>
                 <?php endif; ?>
             <?php endif; ?>
 
-            <?php foreach ($paginator->pages() as $page): ?>
+            <?php foreach ($pages as $page): ?>
                 <li class="page-item <?= $page === $paginator->page() ? 'active' : '' ?>">
                     <a class="page-link" href="<?= e($paginator->url($page)) ?>"><?= $page ?></a>
                 </li>
             <?php endforeach; ?>
 
-            <?php $derniere = $paginator->dernierPage(); ?>
-            <?php if (end($paginator->pages()) < $derniere): ?>
-                <?php if (end($paginator->pages()) < $derniere - 1): ?>
+            <?php if ($dernierePageAffichee < $dernierPage): ?>
+                <?php if ($dernierePageAffichee < $dernierPage - 1): ?>
                     <li class="page-item disabled"><span class="page-link">…</span></li>
                 <?php endif; ?>
                 <li class="page-item">
-                    <a class="page-link" href="<?= e($paginator->url($derniere)) ?>"><?= $derniere ?></a>
+                    <a class="page-link" href="<?= e($paginator->url($dernierPage)) ?>"><?= $dernierPage ?></a>
                 </li>
             <?php endif; ?>
 
             <li class="page-item <?= $paginator->aSuivant() ? '' : 'disabled' ?>">
-                <a class="page-link" href="<?= e($paginator->url(min($derniere, $paginator->page() + 1))) ?>"
+                <a class="page-link" href="<?= e($paginator->url(min($dernierPage, $paginator->page() + 1))) ?>"
                    aria-label="Page suivante">
                     <i class="bi bi-chevron-right"></i>
                 </a>
