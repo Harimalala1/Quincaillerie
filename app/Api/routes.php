@@ -35,7 +35,7 @@ Flight::map('notFound', function (): void {
 
 // verbe non autorisé (405)
 
-Flight::map('methodNotFound', function (\Flight\Routing\Route $route): void {
+Flight::map('methodNotFound', function (\flight\net\Route $route): void {
     $chemin = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
     if (str_starts_with($chemin, '/api')) {

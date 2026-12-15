@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace app\Api;
+namespace App\Api;
 
 use Flight;
 
@@ -23,5 +23,13 @@ final class Reponse
     public static function erreur(string $message, int $code): void
     {
         self::ok(['erreur' => $message], $code);
+    }
+
+    /**
+     * Envoie une erreur JSON et arrete la requete (pour les middlewares).
+     */
+    public static function erreurEtArret(string $message, int $code): void
+    {
+        Flight::jsonHalt(['erreur' => $message], $code);
     }
 }
