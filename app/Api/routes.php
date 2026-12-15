@@ -47,4 +47,11 @@ Flight::map('methodNotFound', function (\Flight\Routing\Route $route): void {
     Http::abort(404);
 });
 
+Flight::group('/api/v1', function () use ($commandeV1): void {
+    Flight::route('GET /commandes', [$commandeV1, 'lister']);
+    Flight::route('GET /commandes/@id', [$commandeV1, 'lire']);
+    Flight::route('POST /commandes', [$commandeV1, 'creer']);
+    Flight::route('PUT /commandes/@id', [$commandeV1, 'modifier']);
+    Flight::route('DELETE /commandes/@id', [$commandeV1, 'supprimer']);
+}, [ApiStaffMiddleware::class]);
 

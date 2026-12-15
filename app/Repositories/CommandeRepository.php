@@ -507,4 +507,48 @@ final class CommandeRepository
         ]);
     }
 
+        public function clientExiste(int $id): bool
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT 1 FROM utilisateurs WHERE id = :id AND role = 'client' LIMIT 1"
+        );
+        $requete->execute(['id' => $id]);
+
+        return $requete->fetchColumn() !== false;
+    }
+
+    /**
+     * @param array{statut: string, commentaire: ?string, telephone_contact: ?string, adresse_livraison: ?string} $donnees
+     */
+    public function modifier(int $id, array $donnees): bool
+    {
+        $requete = $this->pdo->prepare("
+            UPDATE commandes
+            SET statut = :statut,
+                commentaire = :commentaire,
+                telephone_contact = :telephone_contact,
+                adresse_livraison = :adresse_livraison,
+                date_modification = CURRENT_TIMESTAMP
+            WHERE id = :id
+        ");
+
+        $requete->execute([
+            'statut' => $donnees['statut'],
+            'commentaire' => $donnees['commentaire'],
+            'telephone_contact' => $donnees['telephone_contact'],
+            'adresse_livraison' => $donnees['adresse_livraison'],
+            'id' => $id,
+        ]);
+
+        return $requete->rowCount() > 0;
+    }
+
+    public function supprimer(int $id): bool
+    {
+        $requete = $this->pdo->prepare('DELETE FROM commandes WHERE id = :id');
+        $requete->execute(['id' => $id]);
+
+        return $requete->rowCount() > 0;
+    }
+
 }

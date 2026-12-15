@@ -73,4 +73,58 @@ final class Commande
     {
         return $this->statut === 'annulee';
     }
+        /**
+     * Valide les données reçues par l'API.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, string> erreurs par champ
+     */
+    public static function validerApi(array $data, bool $creation = true): array
+    {
+        $erreurs = [];
+
+        if ($creation) {
+            if (
+                !isset($data['client_id'])
+                || filter_var($data['client_id'], FILTER_VALIDATE_INT) === false
+                || (int) $data['client_id'] <= 0
+            ) {
+                $erreurs['client_id'] = 'entier positif obligatoire';
+            }
+        }
+
+        if ($creation || array_key_exists('statut', $data)) {
+            $statut = $data['statut'] ?? 'brouillon';
+
+            if (!is_string($statut) || !array_key_exists($statut, self::STATUTS)) {
+                $erreurs['statut'] = 'valeurs acceptées : ' . implode(', ', array_keys(self::STATUTS));
+            }
+        }
+
+        $limites = [
+            'commentaire' => 500,
+            'telephone_contact' => 30,
+            'adresse_livraison' => 255,
+        ];
+
+        foreach ($limites as $champ => $max) {
+            if (
+                isset($data[$champ])
+                && (!is_string($data[$champ]) || mb_strlen($data[$champ]) > $max)
+            ) {
+                $erreurs[$champ] = "texte de {$max} caractères maximum";
+            }
+        }
+
+        if (
+            !$creation
+            && $erreurs === []
+            && array_intersect(array_keys($data), ['statut', 'commentaire', 'telephone_contact', 'adresse_livraison']) === []
+        ) {
+            $erreurs['general'] = 'aucun champ modifiable fourni';
+        }
+
+        return $erreurs;
+    }
+
 }
