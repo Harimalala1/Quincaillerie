@@ -79,7 +79,9 @@ final class Commande
      * @param array<string, mixed> $data
      * @return array<string, string> erreurs par champ
      */
-    public static function validerApi(array $data, bool $creation = true): array
+
+        // modèle une méthode de validation
+        public static function validerApi(array $data, bool $creation = true): array
     {
         $erreurs = [];
 
