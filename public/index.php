@@ -20,5 +20,6 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 Database::connection();
 
 require dirname(__DIR__) . '/routes/web.php';
+require dirname(__DIR__) . '/app/Api/routes.php';
 
 Flight::start();

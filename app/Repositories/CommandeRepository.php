@@ -230,6 +230,35 @@ final class CommandeRepository
     }
 
     /**
+     * Toutes les commandes, pour la liste v1 (sans pagination).
+     *
+     * @return array<int, Commande>
+     */
+    public function listerTout(): array
+    {
+        $requete = $this->pdo->query("
+            SELECT c.*,
+                   u.nom AS client_nom,
+                   t.nom AS traitee_par_nom,
+                   COALESCE(v.montant_total, 0) AS montant_total,
+                   (
+                       SELECT COUNT(*) FROM lignes_commande l WHERE l.commande_id = c.id
+                   ) AS nombre_lignes
+            FROM commandes c
+            INNER JOIN utilisateurs u ON u.id = c.client_id
+            LEFT JOIN utilisateurs t ON t.id = c.traitee_par
+            LEFT JOIN vue_total_commandes v ON v.commande_id = c.id
+            ORDER BY c.id ASC
+        ");
+
+        return array_map(
+            static fn (array $ligne): Commande => Commande::fromRow($ligne),
+            $requete->fetchAll()
+        );
+    }
+
+
+    /**
      * @param array{statut?: string} $filtres
      * @return array{0: string, 1: array<string, mixed>}
      */
