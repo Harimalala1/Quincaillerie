@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Api\V1\CommandeControllerV1;
+use App\Api\V2\CommandeControllerV2;
 use App\Core\Database;
 use App\Core\Http;
 use App\Repositories\CommandeRepository;
@@ -55,3 +56,12 @@ Flight::group('/api/v1', function () use ($commandeV1): void {
     Flight::route('DELETE /commandes/@id', [$commandeV1, 'supprimer']);
 }, [ApiStaffMiddleware::class]);
 
+$commandeV2 = new CommandeControllerV2($commandes);
+
+Flight::group('/api/v2', function () use ($commandeV2): void {
+    Flight::route('GET /commandes', [$commandeV2, 'lister']);
+    Flight::route('GET /commandes/@id', [$commandeV2, 'lire']);
+    Flight::route('POST /commandes', [$commandeV2, 'creer']);
+    Flight::route('PUT /commandes/@id', [$commandeV2, 'modifier']);
+    Flight::route('DELETE /commandes/@id', [$commandeV2, 'supprimer']);
+}, [ApiStaffMiddleware::class]);
